@@ -1,0 +1,176 @@
+/* craft.css — 设计工艺层（对齐 Impeccable craft floor）
+   顺序：① 设计令牌 ② 浏览器原生表面 ③ 字体层级 ④ 层次与投影 ⑤ 动效 ⑥ 组件精修
+   原则：Operate 场景以精确与克制取胜；象限色改用「色点 + 浅底」，不再用 3px 彩色边条。 */
+
+:root {
+  /* 尺寸阶梯（相邻角色 ≥1.25 倍，避免字体层级过平） */
+  --fs-micro: 11px;
+  --fs-meta: 12px;
+  --fs-body: 14px;
+  --fs-lead: 17.5px;
+  --fs-title: 22px;
+  --fs-display: clamp(24px, 2.4vw, 27.5px);
+  --lh-tight: 1.25;
+  --lh-body: 1.6;
+
+  /* 圆角阶梯 */
+  --r-xs: 6px;
+  --r-sm: 9px;
+  --r-md: 12px;
+  --r-lg: 16px;
+  --r-xl: 22px;
+
+  /* 投影：都有偏移 + 柔和模糊，绝不零偏移彩色光晕 */
+  --e-1: 0 1px 2px rgba(23, 18, 38, .05), 0 1px 1px rgba(23, 18, 38, .03);
+  --e-2: 0 2px 6px -2px rgba(23, 18, 38, .08), 0 10px 24px -12px rgba(23, 18, 38, .14);
+  --e-3: 0 18px 44px -16px rgba(23, 18, 38, .26);
+
+  /* 动效：统一的指数缓出 */
+  --dur-1: 120ms;
+  --dur-2: 200ms;
+  --dur-3: 320ms;
+  --ease-out: cubic-bezier(.16, 1, .3, 1);
+}
+
+:root[data-theme="dark"] {
+  --e-1: 0 1px 2px rgba(0, 0, 0, .4), 0 1px 1px rgba(0, 0, 0, .3);
+  --e-2: 0 2px 8px -2px rgba(0, 0, 0, .5), 0 14px 30px -14px rgba(0, 0, 0, .7);
+  --e-3: 0 20px 50px -18px rgba(0, 0, 0, .8);
+}
+
+/* ② 浏览器原生表面也属于设计：选中色、光标、滚动条、焦点环、数字对齐 */
+html { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
+::selection { background: color-mix(in srgb, var(--purple) 26%, transparent); color: var(--text); }
+input, textarea, [contenteditable="true"] { caret-color: var(--purple-strong); }
+
+* { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--muted) 34%, transparent) transparent; }
+::-webkit-scrollbar { width: 11px; height: 11px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--muted) 30%, transparent);
+  border: 3px solid transparent;
+  border-radius: 99px;
+  background-clip: padding-box;
+}
+::-webkit-scrollbar-thumb:hover { background: color-mix(in srgb, var(--muted) 52%, transparent); background-clip: padding-box; }
+::-webkit-scrollbar-corner { background: transparent; }
+
+:where(button, a, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--purple-strong);
+  outline-offset: 2px;
+  border-radius: inherit;
+}
+
+/* 数字等宽：日期、时间、计数不跳动 */
+.timeline-date strong,
+.timeline-date small,
+.plan-date-range,
+.plan-summary-due,
+.calendar-chip-meta small,
+.receipt-month-legend,
+.todo-title + small,
+.week-strip-day strong,
+.week-strip-day small,
+.account-hero-copy small { font-variant-numeric: tabular-nums; }
+
+/* ③ 字体层级：页面标题 / 区块标题 / 正文 / 元信息四档，字重与间距一起承担层级 */
+.social-heading h1 {
+  font-size: var(--fs-display);
+  font-weight: 700;
+  letter-spacing: -.022em;
+  line-height: 1.15;
+}
+.account-section h2,
+.social-app .plan-main-toolbar h2 {
+  font-size: var(--fs-lead);
+  font-weight: 650;
+  letter-spacing: -.012em;
+  line-height: 1.3;
+}
+.account-section p { font-size: 13px; line-height: var(--lh-body); }
+.todo-title,
+.calendar-chip-title { letter-spacing: -.005em; }
+
+/* ④ 层次：卡片更轻的描边 + 更薄的投影，靠留白而不是粗线分区 */
+.account-section {
+  border-color: color-mix(in srgb, var(--line) 86%, transparent);
+  border-radius: var(--r-lg);
+  box-shadow: var(--e-1);
+  padding: 16px 18px;
+  margin-bottom: 14px;
+}
+.account-section > h2 { margin: 0 0 4px; }
+.account-section > p { margin: 0 0 12px; color: var(--muted); }
+
+/* ⑤ 动效：只在有意义的微交互上出现，统一指数缓出，尊重减少动效偏好 */
+@media (prefers-reduced-motion: no-preference) {
+  button, .account-row, .plan-card, .calendar-chip, .receipt-day-cell, .week-strip-day {
+    transition: background-color var(--dur-1) var(--ease-out),
+                border-color var(--dur-1) var(--ease-out),
+                box-shadow var(--dur-2) var(--ease-out),
+                transform var(--dur-2) var(--ease-out),
+                color var(--dur-1) var(--ease-out);
+  }
+  .plan-card:hover { box-shadow: var(--e-2); }
+  .plan-card:hover { border-color: color-mix(in srgb, var(--urgency-color, var(--purple)) 30%, var(--line)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}
+
+/* ⑥ 组件精修 —— 象限色用色点与浅底表达，不再有 3px 彩色边条 */
+.calendar-chip {
+  border-left-width: 1px;
+  border-left-color: color-mix(in srgb, var(--category-color, var(--purple)) 30%, var(--line));
+  border-radius: var(--r-md);
+}
+.calendar-chip-title { display: flex; align-items: center; gap: 6px; }
+.calendar-chip-title::before {
+  content: '';
+  width: 5px;
+  height: 5px;
+  flex: none;
+  border-radius: 2px;
+  background: var(--state-color, var(--urgency-color, var(--purple)));
+}
+.timeline-timed-cell .calendar-chip-title::before { width: 4px; height: 4px; }
+/* 列表 / 看板 / 窗口卡片：标题前的象限色点，让象限在所有视图都可读 */
+.plan-card .todo-title::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  display: inline-block;
+  flex: none;
+  border-radius: 2px;
+  margin-right: 7px;
+  vertical-align: 1px;
+  background: var(--state-color, var(--urgency-color, var(--purple)));
+}
+
+/* 列表卡片：去掉左侧色条，改用极浅象限底 + 细描边；象限由可见徽标承担 */
+.todo-panel .todo-list li.plan-card[data-urgency] {
+  border-left-width: 1px;
+  border-left-color: color-mix(in srgb, var(--urgency-color) 26%, var(--line));
+}
+.todo-panel .todo-list li.plan-card[data-urgency].todo-overdue {
+  border-left-color: color-mix(in srgb, var(--red) 32%, var(--line));
+}
+
+/* 顶部工具栏按钮：统一描边与悬停反馈，避免每个按钮各说各话 */
+.social-app .plan-main-toolbar .plan-step-button:hover,
+.social-app .plan-main-toolbar .plan-filter-trigger:hover,
+.social-app .plan-main-toolbar .plan-toolbar-actions > button:hover {
+  background: var(--surface-2);
+  border-color: color-mix(in srgb, var(--purple) 22%, var(--line));
+}
+
+/* 空态文字读出节奏：留白多一点，别挤在卡片角落 */
+.todo-empty, .calendar-day-agenda-empty {
+  color: var(--muted);
+  line-height: var(--lh-body);
+  padding: 20px 16px;
+}
+
+/* ② 修复：月视图切换日期时垂直滚动条出现/消失会挤压内容宽度。
+   只在月视图预留滚动条槽位，其他视图不显示多余侧边。 */
+.calendar-scroll[data-view=month] { scrollbar-gutter: stable; }

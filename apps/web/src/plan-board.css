@@ -6,7 +6,7 @@
 .plan-board-scroll { min-height:0; overflow:auto; overscroll-behavior:contain; max-height:75dvh; margin-top:12px; }
 .plan-board { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; padding:2px 3px 16px; }
 .plan-quadrant { --quadrant:#9296a3; min-width:0; padding:12px; border:1px solid var(--line); border-radius:14px; background:color-mix(in srgb,var(--surface) 80%,transparent); }
-.plan-quadrant.q1 { --quadrant:#c05d56; }.plan-quadrant.q2 { --quadrant:#7856bd; }.plan-quadrant.q3 { --quadrant:#258378; }
+.plan-quadrant.q1 { --quadrant:#d4a017; }.plan-quadrant.q2 { --quadrant:#2f7fc1; }.plan-quadrant.q3 { --quadrant:#a67c52; }.plan-quadrant.q4 { --quadrant:#737785; }
 .plan-quadrant.unclassified { grid-column:1/-1; }
 .plan-quadrant h3 { display:flex; align-items:center; gap:8px; color:var(--text); margin:0 0 12px; font-size:15px; }
 .plan-quadrant h3 small { margin-left:auto; font-weight:500; color:var(--muted); }

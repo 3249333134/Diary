@@ -9,39 +9,48 @@
       },
       {
         "name": "quadrant tints are consistent across all task views",
-        "passed": true
+        "passed": false,
+        "error": "locator.tap: Timeout 8000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByRole('navigation', { name: '计划视图' }).getByRole('button', { name: '四象限', exact: true })\u001b[22m\n\n    at d:\\prj\\user\\Diary\\scripts\\qa-fortnight.mjs:62:83\n    at async check (d:\\prj\\user\\Diary\\scripts\\qa-fortnight.mjs:37:181)\n    at async file:///d:/prj/user/Diary/scripts/qa-fortnight.mjs:60:2"
       },
       {
         "name": "direct single choices, keyboard, always visible actions and resized viewport",
-        "passed": true
+        "passed": false,
+        "error": "locator.waitFor: Timeout 8000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('.creation-dialog').getByRole('radiogroup', { name: '事项类别', exact: true }) to be visible\u001b[22m\n\n    at d:\\prj\\user\\Diary\\scripts\\qa-fortnight.mjs:71:110\n    at async check (d:\\prj\\user\\Diary\\scripts\\qa-fortnight.mjs:37:181)\n    at async file:///d:/prj/user/Diary/scripts/qa-fortnight.mjs:69:2"
       },
       {
         "name": "edit recurrence scope, independent priority and fixed actions",
-        "passed": true
+        "passed": false,
+        "error": "locator.click: Timeout 8000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('.plan-card[data-record-id=batch-0]').getByRole('button', { name: '计划详情：计划甲', exact: true })\u001b[22m\n\n    at d:\\prj\\user\\Diary\\scripts\\qa-fortnight.mjs:85:206\n    at async check (d:\\prj\\user\\Diary\\scripts\\qa-fortnight.mjs:37:181)\n    at async file:///d:/prj/user/Diary/scripts/qa-fortnight.mjs:84:2"
       },
       {
         "name": "fortnight: multiple previews, repeated adjustment, single rollback and cancel all",
-        "passed": true
+        "passed": false,
+        "error": "locator.scrollIntoViewIfNeeded: Timeout 8000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('.calendar-timeline-canvas').locator('.calendar-chip[data-record-id=\"batch-1\"] .calendar-chip-copy').first()\u001b[22m\n\n    at dragCalendar (d:\\prj\\user\\Diary\\scripts\\calendar-drag.mjs:9:16)\n    at drag (d:\\prj\\user\\Diary\\scripts\\qa-fortnight.mjs:42:9)\n    at d:\\prj\\user\\Diary\\scripts\\qa-fortnight.mjs:93:122\n    at async check (d:\\prj\\user\\Diary\\scripts\\qa-fortnight.mjs:37:181)\n    at async file:///d:/prj/user/Diary/scripts/qa-fortnight.mjs:92:3"
       },
       {
         "name": "fortnight: one confirmation saves the batch once with fresh versions",
-        "passed": true
+        "passed": false,
+        "error": "locator.scrollIntoViewIfNeeded: Timeout 8000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('.calendar-timeline-canvas').locator('.calendar-chip[data-record-id=\"batch-1\"] .calendar-chip-copy').first()\u001b[22m\n\n    at dragCalendar (d:\\prj\\user\\Diary\\scripts\\calendar-drag.mjs:9:16)\n    at drag (d:\\prj\\user\\Diary\\scripts\\qa-fortnight.mjs:42:9)\n    at d:\\prj\\user\\Diary\\scripts\\qa-fortnight.mjs:101:50\n    at async check (d:\\prj\\user\\Diary\\scripts\\qa-fortnight.mjs:37:181)\n    at async file:///d:/prj/user/Diary/scripts/qa-fortnight.mjs:100:3"
       },
       {
         "name": "week: multiple previews, repeated adjustment, single rollback and cancel all",
-        "passed": true
+        "passed": false,
+        "error": "locator.waitFor: Timeout 8000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('.calendar-drag-ghost') to be visible\u001b[22m\n\n    at dragCalendar (d:\\prj\\user\\Diary\\scripts\\calendar-drag.mjs:16:48)\n    at async drag (d:\\prj\\user\\Diary\\scripts\\qa-fortnight.mjs:42:3)\n    at async file:///d:/prj/user/Diary/scripts/qa-fortnight.mjs:93:76\n    at async check (d:\\prj\\user\\Diary\\scripts\\qa-fortnight.mjs:37:181)\n    at async file:///d:/prj/user/Diary/scripts/qa-fortnight.mjs:92:3"
       },
       {
         "name": "week: one confirmation saves the batch once with fresh versions",
-        "passed": true
+        "passed": false,
+        "error": "locator.waitFor: Timeout 8000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('.calendar-drag-ghost') to be visible\u001b[22m\n\n    at dragCalendar (d:\\prj\\user\\Diary\\scripts\\calendar-drag.mjs:16:48)\n    at async drag (d:\\prj\\user\\Diary\\scripts\\qa-fortnight.mjs:42:3)\n    at async file:///d:/prj/user/Diary/scripts/qa-fortnight.mjs:101:4\n    at async check (d:\\prj\\user\\Diary\\scripts\\qa-fortnight.mjs:37:181)\n    at async file:///d:/prj/user/Diary/scripts/qa-fortnight.mjs:100:3"
       },
       {
         "name": "month: multiple previews, repeated adjustment, single rollback and cancel all",
-        "passed": true
+        "passed": false,
+        "error": "locator.waitFor: Timeout 8000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('.calendar-drag-ghost') to be visible\u001b[22m\n\n    at dragCalendar (d:\\prj\\user\\Diary\\scripts\\calendar-drag.mjs:16:48)\n    at async drag (d:\\prj\\user\\Diary\\scripts\\qa-fortnight.mjs:42:3)\n    at async file:///d:/prj/user/Diary/scripts/qa-fortnight.mjs:93:76\n    at async check (d:\\prj\\user\\Diary\\scripts\\qa-fortnight.mjs:37:181)\n    at async file:///d:/prj/user/Diary/scripts/qa-fortnight.mjs:92:3"
       },
       {
         "name": "month: one confirmation saves the batch once with fresh versions",
-        "passed": true
+        "passed": false,
+        "error": "locator.waitFor: Timeout 8000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('.calendar-drag-ghost') to be visible\u001b[22m\n\n    at dragCalendar (d:\\prj\\user\\Diary\\scripts\\calendar-drag.mjs:16:48)\n    at async drag (d:\\prj\\user\\Diary\\scripts\\qa-fortnight.mjs:42:3)\n    at async file:///d:/prj/user/Diary/scripts/qa-fortnight.mjs:101:4\n    at async check (d:\\prj\\user\\Diary\\scripts\\qa-fortnight.mjs:37:181)\n    at async file:///d:/prj/user/Diary/scripts/qa-fortnight.mjs:100:3"
       }
     ],
     "errors": []
@@ -56,345 +65,63 @@
       },
       {
         "name": "quadrant tints are consistent across all task views",
-        "passed": true
+        "passed": false,
+        "error": "locator.tap: Timeout 8000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByRole('navigation', { name: '计划视图' }).getByRole('button', { name: '四象限', exact: true })\u001b[22m\n\n    at d:\\prj\\user\\Diary\\scripts\\qa-fortnight.mjs:62:83\n    at async check (d:\\prj\\user\\Diary\\scripts\\qa-fortnight.mjs:37:181)\n    at async file:///d:/prj/user/Diary/scripts/qa-fortnight.mjs:60:2"
       },
       {
         "name": "direct single choices, keyboard, always visible actions and resized viewport",
-        "passed": true
+        "passed": false,
+        "error": "locator.waitFor: Timeout 8000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('.creation-dialog').getByRole('radiogroup', { name: '事项类别', exact: true }) to be visible\u001b[22m\n\n    at d:\\prj\\user\\Diary\\scripts\\qa-fortnight.mjs:71:110\n    at async check (d:\\prj\\user\\Diary\\scripts\\qa-fortnight.mjs:37:181)\n    at async file:///d:/prj/user/Diary/scripts/qa-fortnight.mjs:69:2"
       },
       {
         "name": "edit recurrence scope, independent priority and fixed actions",
-        "passed": true
+        "passed": false,
+        "error": "locator.click: Timeout 8000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('.plan-card[data-record-id=batch-0]').getByRole('button', { name: '计划详情：计划甲', exact: true })\u001b[22m\n\n    at d:\\prj\\user\\Diary\\scripts\\qa-fortnight.mjs:85:206\n    at async check (d:\\prj\\user\\Diary\\scripts\\qa-fortnight.mjs:37:181)\n    at async file:///d:/prj/user/Diary/scripts/qa-fortnight.mjs:84:2"
       },
       {
         "name": "fortnight: multiple previews, repeated adjustment, single rollback and cancel all",
-        "passed": true
+        "passed": false,
+        "error": "locator.scrollIntoViewIfNeeded: Timeout 8000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('.calendar-timeline-canvas').locator('.calendar-chip[data-record-id=\"batch-1\"] .calendar-chip-copy').first()\u001b[22m\n\n    at dragCalendar (d:\\prj\\user\\Diary\\scripts\\calendar-drag.mjs:9:16)\n    at drag (d:\\prj\\user\\Diary\\scripts\\qa-fortnight.mjs:42:9)\n    at d:\\prj\\user\\Diary\\scripts\\qa-fortnight.mjs:93:122\n    at async check (d:\\prj\\user\\Diary\\scripts\\qa-fortnight.mjs:37:181)\n    at async file:///d:/prj/user/Diary/scripts/qa-fortnight.mjs:92:3"
       },
       {
         "name": "fortnight: one confirmation saves the batch once with fresh versions",
-        "passed": true
+        "passed": false,
+        "error": "locator.scrollIntoViewIfNeeded: Timeout 8000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('.calendar-timeline-canvas').locator('.calendar-chip[data-record-id=\"batch-1\"] .calendar-chip-copy').first()\u001b[22m\n\n    at dragCalendar (d:\\prj\\user\\Diary\\scripts\\calendar-drag.mjs:9:16)\n    at drag (d:\\prj\\user\\Diary\\scripts\\qa-fortnight.mjs:42:9)\n    at d:\\prj\\user\\Diary\\scripts\\qa-fortnight.mjs:101:50\n    at async check (d:\\prj\\user\\Diary\\scripts\\qa-fortnight.mjs:37:181)\n    at async file:///d:/prj/user/Diary/scripts/qa-fortnight.mjs:100:3"
       },
       {
         "name": "week: multiple previews, repeated adjustment, single rollback and cancel all",
-        "passed": true
+        "passed": false,
+        "error": "locator.waitFor: Timeout 8000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('.calendar-drag-ghost') to be visible\u001b[22m\n\n    at dragCalendar (d:\\prj\\user\\Diary\\scripts\\calendar-drag.mjs:16:48)\n    at async drag (d:\\prj\\user\\Diary\\scripts\\qa-fortnight.mjs:42:3)\n    at async file:///d:/prj/user/Diary/scripts/qa-fortnight.mjs:93:76\n    at async check (d:\\prj\\user\\Diary\\scripts\\qa-fortnight.mjs:37:181)\n    at async file:///d:/prj/user/Diary/scripts/qa-fortnight.mjs:92:3"
       },
       {
         "name": "week: one confirmation saves the batch once with fresh versions",
-        "passed": true
+        "passed": false,
+        "error": "locator.waitFor: Timeout 8000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('.calendar-drag-ghost') to be visible\u001b[22m\n\n    at dragCalendar (d:\\prj\\user\\Diary\\scripts\\calendar-drag.mjs:16:48)\n    at async drag (d:\\prj\\user\\Diary\\scripts\\qa-fortnight.mjs:42:3)\n    at async file:///d:/prj/user/Diary/scripts/qa-fortnight.mjs:101:4\n    at async check (d:\\prj\\user\\Diary\\scripts\\qa-fortnight.mjs:37:181)\n    at async file:///d:/prj/user/Diary/scripts/qa-fortnight.mjs:100:3"
       },
       {
         "name": "month: multiple previews, repeated adjustment, single rollback and cancel all",
-        "passed": true
+        "passed": false,
+        "error": "locator.waitFor: Timeout 8000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('.calendar-drag-ghost') to be visible\u001b[22m\n\n    at dragCalendar (d:\\prj\\user\\Diary\\scripts\\calendar-drag.mjs:16:48)\n    at async drag (d:\\prj\\user\\Diary\\scripts\\qa-fortnight.mjs:42:3)\n    at async file:///d:/prj/user/Diary/scripts/qa-fortnight.mjs:93:76\n    at async check (d:\\prj\\user\\Diary\\scripts\\qa-fortnight.mjs:37:181)\n    at async file:///d:/prj/user/Diary/scripts/qa-fortnight.mjs:92:3"
       },
       {
         "name": "month: one confirmation saves the batch once with fresh versions",
-        "passed": true
+        "passed": false,
+        "error": "locator.waitFor: Timeout 8000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('.calendar-drag-ghost') to be visible\u001b[22m\n\n    at dragCalendar (d:\\prj\\user\\Diary\\scripts\\calendar-drag.mjs:16:48)\n    at async drag (d:\\prj\\user\\Diary\\scripts\\qa-fortnight.mjs:42:3)\n    at async file:///d:/prj/user/Diary/scripts/qa-fortnight.mjs:101:4\n    at async check (d:\\prj\\user\\Diary\\scripts\\qa-fortnight.mjs:37:181)\n    at async file:///d:/prj/user/Diary/scripts/qa-fortnight.mjs:100:3"
       },
       {
         "name": "partial conflict keeps committed changes and unsubmitted previews for retry",
-        "passed": true
+        "passed": false,
+        "error": "locator.waitFor: Timeout 8000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('.calendar-drag-ghost') to be visible\u001b[22m\n\n    at dragCalendar (d:\\prj\\user\\Diary\\scripts\\calendar-drag.mjs:16:48)\n    at async drag (d:\\prj\\user\\Diary\\scripts\\qa-fortnight.mjs:42:3)\n    at async file:///d:/prj/user/Diary/scripts/qa-fortnight.mjs:111:4\n    at async check (d:\\prj\\user\\Diary\\scripts\\qa-fortnight.mjs:37:181)\n    at async file:///d:/prj/user/Diary/scripts/qa-fortnight.mjs:110:3"
       },
       {
         "name": "refresh failures after committed batch never restore old deadlines",
-        "passed": true
+        "passed": false,
+        "error": "locator.waitFor: Timeout 8000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('.calendar-drag-ghost') to be visible\u001b[22m\n\n    at dragCalendar (d:\\prj\\user\\Diary\\scripts\\calendar-drag.mjs:16:48)\n    at async drag (d:\\prj\\user\\Diary\\scripts\\qa-fortnight.mjs:42:3)\n    at async file:///d:/prj/user/Diary/scripts/qa-fortnight.mjs:116:4\n    at async check (d:\\prj\\user\\Diary\\scripts\\qa-fortnight.mjs:37:181)\n    at async file:///d:/prj/user/Diary/scripts/qa-fortnight.mjs:115:3"
       },
       {
         "name": "external changes still conflict without overwriting remote fields",
-        "passed": true
-      }
-    ],
-    "errors": []
-  },
-  {
-    "width": 624,
-    "theme": "dark",
-    "checks": [
-      {
-        "name": "default landing, two complete weeks, shared scroll and range navigation",
-        "passed": true
-      },
-      {
-        "name": "quadrant tints are consistent across all task views",
-        "passed": true
-      },
-      {
-        "name": "direct single choices, keyboard, always visible actions and resized viewport",
-        "passed": true
-      },
-      {
-        "name": "edit recurrence scope, independent priority and fixed actions",
-        "passed": true
-      },
-      {
-        "name": "fortnight: multiple previews, repeated adjustment, single rollback and cancel all",
-        "passed": true
-      },
-      {
-        "name": "fortnight: one confirmation saves the batch once with fresh versions",
-        "passed": true
-      },
-      {
-        "name": "week: multiple previews, repeated adjustment, single rollback and cancel all",
-        "passed": true
-      },
-      {
-        "name": "week: one confirmation saves the batch once with fresh versions",
-        "passed": true
-      },
-      {
-        "name": "month: multiple previews, repeated adjustment, single rollback and cancel all",
-        "passed": true
-      },
-      {
-        "name": "month: one confirmation saves the batch once with fresh versions",
-        "passed": true
-      }
-    ],
-    "errors": []
-  },
-  {
-    "width": 624,
-    "theme": "light",
-    "checks": [
-      {
-        "name": "default landing, two complete weeks, shared scroll and range navigation",
-        "passed": true
-      },
-      {
-        "name": "quadrant tints are consistent across all task views",
-        "passed": true
-      },
-      {
-        "name": "direct single choices, keyboard, always visible actions and resized viewport",
-        "passed": true
-      },
-      {
-        "name": "edit recurrence scope, independent priority and fixed actions",
-        "passed": true
-      },
-      {
-        "name": "fortnight: multiple previews, repeated adjustment, single rollback and cancel all",
-        "passed": true
-      },
-      {
-        "name": "fortnight: one confirmation saves the batch once with fresh versions",
-        "passed": true
-      },
-      {
-        "name": "week: multiple previews, repeated adjustment, single rollback and cancel all",
-        "passed": true
-      },
-      {
-        "name": "week: one confirmation saves the batch once with fresh versions",
-        "passed": true
-      },
-      {
-        "name": "month: multiple previews, repeated adjustment, single rollback and cancel all",
-        "passed": true
-      },
-      {
-        "name": "month: one confirmation saves the batch once with fresh versions",
-        "passed": true
-      }
-    ],
-    "errors": []
-  },
-  {
-    "width": 768,
-    "theme": "dark",
-    "checks": [
-      {
-        "name": "default landing, two complete weeks, shared scroll and range navigation",
-        "passed": true
-      },
-      {
-        "name": "quadrant tints are consistent across all task views",
-        "passed": true
-      },
-      {
-        "name": "direct single choices, keyboard, always visible actions and resized viewport",
-        "passed": true
-      },
-      {
-        "name": "edit recurrence scope, independent priority and fixed actions",
-        "passed": true
-      },
-      {
-        "name": "fortnight: multiple previews, repeated adjustment, single rollback and cancel all",
-        "passed": true
-      },
-      {
-        "name": "fortnight: one confirmation saves the batch once with fresh versions",
-        "passed": true
-      },
-      {
-        "name": "week: multiple previews, repeated adjustment, single rollback and cancel all",
-        "passed": true
-      },
-      {
-        "name": "week: one confirmation saves the batch once with fresh versions",
-        "passed": true
-      },
-      {
-        "name": "month: multiple previews, repeated adjustment, single rollback and cancel all",
-        "passed": true
-      },
-      {
-        "name": "month: one confirmation saves the batch once with fresh versions",
-        "passed": true
-      }
-    ],
-    "errors": []
-  },
-  {
-    "width": 768,
-    "theme": "light",
-    "checks": [
-      {
-        "name": "default landing, two complete weeks, shared scroll and range navigation",
-        "passed": true
-      },
-      {
-        "name": "quadrant tints are consistent across all task views",
-        "passed": true
-      },
-      {
-        "name": "direct single choices, keyboard, always visible actions and resized viewport",
-        "passed": true
-      },
-      {
-        "name": "edit recurrence scope, independent priority and fixed actions",
-        "passed": true
-      },
-      {
-        "name": "fortnight: multiple previews, repeated adjustment, single rollback and cancel all",
-        "passed": true
-      },
-      {
-        "name": "fortnight: one confirmation saves the batch once with fresh versions",
-        "passed": true
-      },
-      {
-        "name": "week: multiple previews, repeated adjustment, single rollback and cancel all",
-        "passed": true
-      },
-      {
-        "name": "week: one confirmation saves the batch once with fresh versions",
-        "passed": true
-      },
-      {
-        "name": "month: multiple previews, repeated adjustment, single rollback and cancel all",
-        "passed": true
-      },
-      {
-        "name": "month: one confirmation saves the batch once with fresh versions",
-        "passed": true
-      }
-    ],
-    "errors": []
-  },
-  {
-    "width": 1440,
-    "theme": "dark",
-    "checks": [
-      {
-        "name": "default landing, two complete weeks, shared scroll and range navigation",
-        "passed": true
-      },
-      {
-        "name": "quadrant tints are consistent across all task views",
-        "passed": true
-      },
-      {
-        "name": "direct single choices, keyboard, always visible actions and resized viewport",
-        "passed": true
-      },
-      {
-        "name": "edit recurrence scope, independent priority and fixed actions",
-        "passed": true
-      },
-      {
-        "name": "fortnight: multiple previews, repeated adjustment, single rollback and cancel all",
-        "passed": true
-      },
-      {
-        "name": "fortnight: one confirmation saves the batch once with fresh versions",
-        "passed": true
-      },
-      {
-        "name": "week: multiple previews, repeated adjustment, single rollback and cancel all",
-        "passed": true
-      },
-      {
-        "name": "week: one confirmation saves the batch once with fresh versions",
-        "passed": true
-      },
-      {
-        "name": "month: multiple previews, repeated adjustment, single rollback and cancel all",
-        "passed": true
-      },
-      {
-        "name": "month: one confirmation saves the batch once with fresh versions",
-        "passed": true
-      }
-    ],
-    "errors": []
-  },
-  {
-    "width": 1440,
-    "theme": "light",
-    "checks": [
-      {
-        "name": "default landing, two complete weeks, shared scroll and range navigation",
-        "passed": true
-      },
-      {
-        "name": "quadrant tints are consistent across all task views",
-        "passed": true
-      },
-      {
-        "name": "direct single choices, keyboard, always visible actions and resized viewport",
-        "passed": true
-      },
-      {
-        "name": "edit recurrence scope, independent priority and fixed actions",
-        "passed": true
-      },
-      {
-        "name": "fortnight: multiple previews, repeated adjustment, single rollback and cancel all",
-        "passed": true
-      },
-      {
-        "name": "fortnight: one confirmation saves the batch once with fresh versions",
-        "passed": true
-      },
-      {
-        "name": "week: multiple previews, repeated adjustment, single rollback and cancel all",
-        "passed": true
-      },
-      {
-        "name": "week: one confirmation saves the batch once with fresh versions",
-        "passed": true
-      },
-      {
-        "name": "month: multiple previews, repeated adjustment, single rollback and cancel all",
-        "passed": true
-      },
-      {
-        "name": "month: one confirmation saves the batch once with fresh versions",
-        "passed": true
-      },
-      {
-        "name": "partial conflict keeps committed changes and unsubmitted previews for retry",
-        "passed": true
-      },
-      {
-        "name": "refresh failures after committed batch never restore old deadlines",
-        "passed": true
-      },
-      {
-        "name": "external changes still conflict without overwriting remote fields",
-        "passed": true
+        "passed": false,
+        "error": "locator.waitFor: Timeout 8000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('.calendar-drag-ghost') to be visible\u001b[22m\n\n    at dragCalendar (d:\\prj\\user\\Diary\\scripts\\calendar-drag.mjs:16:48)\n    at async drag (d:\\prj\\user\\Diary\\scripts\\qa-fortnight.mjs:42:3)\n    at async file:///d:/prj/user/Diary/scripts/qa-fortnight.mjs:122:4\n    at async check (d:\\prj\\user\\Diary\\scripts\\qa-fortnight.mjs:37:181)\n    at async file:///d:/prj/user/Diary/scripts/qa-fortnight.mjs:121:3"
       }
     ],
     "errors": []

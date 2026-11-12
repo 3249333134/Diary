@@ -15,9 +15,17 @@
     "test": "vitest run",
     "qa:screenshots": "node scripts/capture-screenshots.mjs",
     "demo": "npm run build && node scripts/demo.mjs",
-    "demo:reset": "npm run build && node scripts/demo.mjs --reset"
+    "demo:reset": "npm run build && node scripts/demo.mjs --reset",
+    "mobile:sync": "npm run build -w @diary/web && cd apps/mobile && npx cap sync android",
+    "mobile:apk": "cd apps/mobile/android && gradlew.bat assembleDebug",
+    "mobile:studio": "cd apps/mobile && npx cap open android"
   },
   "devDependencies": {
+    "@capacitor/android": "^8.6.0",
+    "@capacitor/app": "^8.1.2",
+    "@capacitor/cli": "^8.6.0",
+    "@capacitor/core": "^8.6.0",
+    "@capacitor/status-bar": "^8.0.4",
     "concurrently": "^9.2.1",
     "playwright-core": "^1.55.0",
     "ssh2": "^1.17.0",

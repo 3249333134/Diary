@@ -43,15 +43,16 @@
 .month-agenda-group h4 { display:grid;align-content:start;justify-items:start;gap:2px;margin:10px 0 0;font-size:13px;font-weight:600;line-height:1.4;font-variant-numeric:tabular-nums; }
 .month-agenda-group h4 small { color:var(--muted);font-size:11px;font-weight:400; }
 .month-agenda-group>div { display:grid;align-content:start;gap:6px;min-width:0; }
-:is(.calendar-month-layout,.calendar-focused-day) .calendar-chip { width:auto;margin:0;min-height:72px;border-radius:10px;cursor:default;touch-action:pan-y; }
+:is(.calendar-month-layout,.calendar-focused-day) .calendar-chip { position:relative;width:auto;margin:0;min-height:48px;border-radius:10px;cursor:default;touch-action:pan-y; }
 :is(.calendar-month-layout,.calendar-focused-day) .calendar-chip-check { min-width:44px;min-height:44px;padding:0; }
 :is(.calendar-month-layout,.calendar-focused-day) .calendar-chip-check input { width:18px;height:18px; }
-:is(.calendar-month-layout,.calendar-focused-day) .calendar-chip-copy { min-height:64px;padding:10px 0;gap:5px;cursor:pointer; }
-:is(.calendar-month-layout,.calendar-focused-day) .calendar-chip-copy strong { order:-1;white-space:normal;overflow-wrap:anywhere;font-size:15px;line-height:1.45; }
-:is(.calendar-month-layout,.calendar-focused-day) .calendar-chip-copy small { white-space:normal;overflow:visible;font-size:12px;line-height:1.5; }
-:is(.calendar-month-layout,.calendar-focused-day) small.calendar-shared-meta { flex-wrap:wrap;overflow:visible; }
-:is(.calendar-month-layout,.calendar-focused-day) .calendar-meta-overflow { flex:0 0 auto; }
-:is(.calendar-month-layout,.calendar-focused-day) .calendar-state-badge { position:static;justify-self:start;width:fit-content;font-size:11px;line-height:1.5;padding:0 4px; }
+:is(.calendar-month-layout,.calendar-focused-day) .calendar-chip-copy { min-height:40px;padding:3px 0;gap:2px;cursor:pointer; }
+:is(.calendar-month-layout,.calendar-focused-day) .calendar-chip-copy strong { white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px;line-height:1.4; }
+:is(.calendar-month-layout,.calendar-focused-day) .calendar-chip-copy small { white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px;line-height:1.5; }
+:is(.calendar-month-layout,.calendar-focused-day) .calendar-chip-meta { display:flex;align-items:center;flex-wrap:nowrap;overflow:hidden;min-width:0;gap:4px; }
+:is(.calendar-month-layout,.calendar-focused-day) .calendar-chip-meta .plan-duration-badge { margin-right:0; }
+:is(.calendar-month-layout,.calendar-focused-day) .calendar-state-badge { position:absolute;right:6px;top:50%;transform:translateY(-50%);width:fit-content;font-size:11px;line-height:1.5;padding:0 4px; }
+:is(.calendar-month-layout,.calendar-focused-day) .calendar-chip:has(.calendar-state-badge) .calendar-chip-copy { padding-right:64px; }
 .calendar-chip-drag { align-self:stretch;display:grid;place-items:center;flex:none;width:44px;min-height:44px;border:0;border-radius:8px;background:transparent;color:var(--muted);cursor:grab;touch-action:none; }
 .calendar-chip-drag:active { cursor:grabbing;background:var(--purple-soft); }
 .calendar-chip-drag:disabled { opacity:.3;cursor:default; }
@@ -63,7 +64,7 @@
 .calendar-month-unarranged>div { display:grid;gap:6px;padding-top:8px; }
 .calendar-scroll:has([data-month-split=true]) { overflow:hidden; }
 .calendar-month-layout[data-month-split=true] { grid-template-columns:336px minmax(0,1fr);gap:24px;height:100%;box-sizing:border-box;padding-bottom:0; }
-.calendar-month-layout[data-month-split=true]>[data-month-scroll] { overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;min-height:0;padding-bottom:8px; }
+.calendar-month-layout[data-month-split=true]>[data-month-scroll] { overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-gutter:stable;min-height:0;padding-bottom:8px; }
 .calendar-month-layout[data-month-split=true] .calendar-month-day-pane { padding:8px 12px 8px 0; }
 .calendar-month-layout[data-month-split=true] .calendar-weekdays { position:sticky;top:0;z-index:2; }
 @media(max-width:599px) {

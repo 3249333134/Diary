@@ -37,7 +37,7 @@
 .compact-sheet .todo-stat-chip strong { font-size:20px; }
 .compact-sheet .todo-stat-chip>span { font-size:11px; }
 .todo-panel>.todo-empty { flex-shrink:0; margin:6px; font-size:12px; }
-@media(min-width:900px) {
+@media(min-width:900px), (min-width:640px) and (min-height:640px) and (max-width:1099px) {
   .main-content[data-workspace=plan] { padding:8px 12px 12px; }
   .main-content[data-workspace=plan] .plan-time-tabs { display:none; }
   .main-content[data-workspace=plan] .todo-panel { padding:8px; }
@@ -60,7 +60,7 @@
   .main-content[data-workspace=plan] .plan-time-tabs button { padding:6px 9px; font-size:12px; }
 }
 @media(max-width:599px) {
-  .plan-main-toolbar .plan-date-tools { position:relative; flex-direction:column; padding-top:9px; }
+  .plan-main-toolbar .plan-date-tools { position:relative; flex-direction:column; align-items:flex-start; padding-top:9px; flex:0 0 auto; max-width:none; }
   .plan-main-toolbar .plan-date-range { position:absolute; left:0; top:-2px; font-size:10px; line-height:12px; }
   .plan-date-tools nav { padding-top:0; }
   .plan-date-tools nav button { min-height:44px; height:44px; }

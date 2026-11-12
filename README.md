@@ -94,7 +94,7 @@ Markdown 是主数据。`data/` 只存可重建缓存和调度状态，已从版
 
 ## 两周日程与演示知识库
 
-应用默认进入计划两周视图，显示本周一至下周日，十四天连续纵排，共用顶部横向小时轴；切换工作区保留当前视图，重载回到两周。仍可选择四象限、窗口、列表、周和月。卡片按重要紧急红、重要不紧急紫、不重要紧急橙、均不重要灰染色；未设置时保留待分类。工作、生活及自定义类别保留文字；完成、超期、即将到期继续用独立徽标。到期不会移动象限。旧事项进入待分类区。桌面拖动手柄、手机长按手柄约 350ms，或使用“移动到…”菜单；批量归类只作用于当前筛选内待分类事项。
+应用默认进入计划两周视图，显示本周一至下周日，十四天连续纵排，共用顶部横向小时轴；切换工作区保留当前视图，重载回到两周。仍可选择四象限、窗口、列表、周和月。卡片按重要紧急黄、重要不紧急蓝、不重要紧急浅咖啡、均不重要灰染色，未设置时保留待分类；已超期的卡片无论象限一律红色底色。工作、生活及自定义类别保留文字；完成、超期、即将到期继续用独立徽标。到期不会移动象限。旧事项进入待分类区。桌面拖动手柄、手机长按手柄约 350ms，或使用“移动到…”菜单；批量归类只作用于当前筛选内待分类事项。
 
 共享标签候选来自人物、事物、日记和计划。标签视图按任意选中标签匹配计划自身标签，不自动继承实体标签；删除视图不删除计划。共享库与视图保存于知识库系统目录，不需迁移。
 
@@ -245,3 +245,13 @@ Markdown 是主数据。`data/` 只存可重建缓存和调度状态，已从版
 本轮截图已完成一次初检及一次确认，不再循环重拍。结果、复现条件及测试限制见 [qa/unified-ui/validation.md](qa/unified-ui/validation.md)。现有演示仍为 `http://127.0.0.1:4320/`；重启使用 `node scripts/demo.mjs`，不要加 `--reset`。原“双瑞”、多部门示例和日记保留，未发布线上。
 
 窗口与列表日程卡片现使用统一紧凑密度，普通卡片66px、长标题最多两行约80px；点击摘要仍可展开全部详情。今天按钮采用紫色主操作样式，从窗口或列表可直接返回今天的日历。`node scripts/qa-compact-plan-cards.mjs` 用模拟数据验证五宽度明暗主题、展开、共享、跨年、拖动取消和短视口，不改动现有演示数据。结果见 [qa/compact-plan-cards/validation.md](qa/compact-plan-cards/validation.md)。
+
+### 安卓 App（Capacitor，2026-11-02）
+
+`apps/mobile` 用 Capacitor 8 把 `apps/web/dist` 打包为安卓应用（`com.diary.app`，应用名「独立日记」）。WebView 直接加载本机服务上的同一套前端，因此界面、交互、登录态与网页完全一致。
+
+- 模拟器调试：`npm run demo` 启动服务后，`npm run mobile:sync && npm run mobile:apk`，APK 位于 `apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk`。App 内固定访问 `http://10.0.2.2:4320`（模拟器映射宿主机回环）。
+- 真机调试：`node scripts/demo.mjs --lan` 让服务监听 0.0.0.0，然后用手机可达的局域网 IP 重新同步：`CAP_SERVER_URL=http://<局域网IP>:4320 npm run mobile:sync && npm run mobile:apk`。
+- 用 Android Studio 调试：`npm run mobile:studio` 打开原生工程（位于 `apps/mobile/android`），选设备直接 Run，可断点 Java 与 Chrome DevTools 远程调试 WebView。
+- 网络受限环境：`android/build.gradle` 已把阿里云 Maven 镜像放在最前，`gradle-wrapper.properties` 指向腾讯云镜像的 gradle-8.14.3；编译需 `JAVA_HOME` 指向 Android Studio 自带 JBR（`D:/Program Files\Android\Android Studio\jbr`）。
+- 注意：App 是在线模式，依赖电脑上的服务在运行；关掉服务 App 会显示加载失败页。`apps/web/src/cryptoPolyfill.ts` 为 http 非安全上下文补齐 `crypto.randomUUID`，桌面浏览器不受影响。

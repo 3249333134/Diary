@@ -7,6 +7,9 @@
 .social-app .plan-main-toolbar button { font-size:13px; }
 .social-app .plan-main-toolbar .plan-today-button { background:var(--purple-strong);color:#fff;font-weight:700;white-space:nowrap; }
 .social-app .plan-main-toolbar .plan-today-button:hover { background:color-mix(in srgb,var(--purple-strong) 90%,#000); }
+.social-app .plan-main-toolbar .plan-step-button { display:grid;place-items:center;width:30px;height:30px;padding:0;border:1px solid var(--line);border-radius:9px;background:var(--surface);color:var(--text); }
+.social-app .plan-main-toolbar .plan-step-button:hover { background:var(--purple-soft);color:var(--purple-ink);border-color:color-mix(in srgb,var(--purple) 30%,var(--line)); }
+.plan-date-tools nav { display:flex;align-items:center;gap:4px; }
 .social-app .plan-date-range { font-size:13px; }
 .social-app .plan-time-tabs { gap:2px; }
 .social-app .plan-time-tabs button { font-size:13px;border-color:transparent; }
@@ -15,13 +18,13 @@
 .social-app .global-navigation small { font-size:12px; }
 .social-app .todo-list::before,.social-app .todo-list>li.plan-card::before { display:none; }
 .social-app .plan-list-view { padding:2px 4px 8px;gap:8px; }
-.social-app .todo-list>li.plan-card { margin:0;padding:6px 8px;min-height:66px;border-radius:12px; }
-.social-app .plan-card-summary { min-height:52px;padding:2px 0;gap:4px;margin-left:40px;width:calc(100% - 40px); }
+.social-app .todo-list>li.plan-card { margin:0;padding:4px 8px;min-height:48px;border-radius:12px; }
+.social-app .plan-card-summary { min-height:38px;padding:2px 0;gap:2px;margin-left:40px;width:calc(100% - 40px); }
 .social-app .plan-card:has(.plan-drag-handle) .plan-card-summary { width:calc(100% - 84px); }
 .social-app .plan-card .todo-check { left:4px;top:10px; }
 .social-app .plan-card-tools { right:4px;top:10px; }
-.social-app .plan-card .todo-title { font-size:14px;line-height:20px;font-weight:600;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden; }
-.social-app .plan-summary-meta { min-width:0;flex-wrap:nowrap;font-size:11px;gap:4px;line-height:18px; }
+.social-app .plan-card .todo-title { font-size:14px;line-height:18px;font-weight:600;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:1;overflow:hidden; }
+.social-app .plan-summary-meta { min-width:0;flex-wrap:nowrap;font-size:11px;gap:4px;line-height:16px; }
 .social-app .plan-summary-meta>.plan-category-label { max-width:30%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap; }
 .social-app .plan-summary-meta>.shared-plan-badge { max-width:30%; }
 .social-app .plan-summary-due { flex:1;min-width:0;gap:3px;white-space:nowrap; }
@@ -71,7 +74,7 @@
 .social-workspace .social-body,.social-workspace .social-heading { max-width:880px;width:100%;align-self:center; }
 .glass-modal { background:color-mix(in srgb,var(--surface) 96%,transparent);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px); }
 .glass-modal-overlay { background:rgba(20,14,35,.32); }
-@media(min-width:900px) {
+@media(min-width:900px), (min-width:640px) and (min-height:640px) and (max-width:1099px) {
  .social-app:not([data-main-page=diary]) { grid-template-columns:204px minmax(0,1fr); }
  .social-app:not([data-main-page=diary]) .date-rail { padding:20px 12px; }
  .social-app .plan-main-toolbar .plan-view-switch { flex:0 1 auto; }

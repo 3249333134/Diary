@@ -1,5 +1,5 @@
 .datetime-options button{min-height:44px}.repeat-fields input{min-height:44px;width:100%;box-sizing:border-box;background:var(--surface);border:1px solid var(--line);border-radius:10px;color:var(--text);padding:8px}.calendar-unarranged{padding:8px}.calendar-unarranged summary{min-height:44px;cursor:pointer;color:var(--purple-ink)}
-@media(min-width:900px){.plan-calendar .calendar-scroll{max-height:640px;min-height:320px}.plan-calendar{min-height:380px}}
+@media(min-width:900px), (min-width:640px) and (min-height:640px) and (max-width:1099px){.plan-calendar .calendar-scroll{max-height:640px;min-height:320px}.plan-calendar{min-height:380px}}
 .plan-calendar{position:relative}.calendar-feedback{position:absolute;z-index:6;top:46px;left:8px;right:8px;margin:0;pointer-events:none;box-shadow:0 4px 12px rgba(70,45,100,.12)}
 .calendar-week button.calendar-week-top{border:0;border-bottom:1px solid var(--line);border-left:1px solid var(--line);color:var(--text);font:inherit;font-size:13px;cursor:pointer}.calendar-week-top small{font-size:10px}
 .capture-repeat-shortcuts{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.capture-repeat-shortcuts button{min-height:44px;padding:7px 12px;border:1px solid var(--line);border-radius:12px;color:var(--purple-ink);background:var(--purple-soft);font:inherit;font-size:12px}.capture-repeat-shortcuts button:disabled{opacity:.5}

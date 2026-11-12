@@ -1,16 +1,40 @@
+/* 列表视图：四象限可见徽标，颜色跟随象限色 */
+.plan-list-view .plan-urgency-label{display:inline-flex;align-items:center;gap:5px;font-size:11px;line-height:1;padding:3px 9px 3px 7px;border-radius:99px;white-space:nowrap;background:color-mix(in srgb,var(--urgency-color,#737785) 12%,transparent);color:color-mix(in srgb,var(--urgency-color,#737785) 80%,var(--text));border:1px solid color-mix(in srgb,var(--urgency-color,#737785) 30%,transparent)}
+.plan-list-view .plan-urgency-label i{width:7px;height:7px;border-radius:50%;background:var(--urgency-color,#737785);flex:none}
+
 /* The card's tint always means importance/urgency, independent of its category or deadline status. */
+/* 象限色只用「浅底 + 色点」表达：不再用 3px 彩色边条（彩色边条是廉价默认值） */
 .todo-panel .todo-list li.plan-card[data-urgency],.calendar-chip[data-urgency],.calendar-drag-ghost,.plan-drag-preview{
-  background:color-mix(in srgb,var(--urgency-color) 11%,var(--surface));
-  border:1px solid color-mix(in srgb,var(--urgency-color) 45%,var(--line));
+  background:color-mix(in srgb,var(--urgency-color) 8%,var(--surface));
+  border:1px solid color-mix(in srgb,var(--urgency-color) 22%,var(--line));
+  border-radius:12px;
+  box-shadow:var(--e-1,0 1px 2px rgba(23,18,38,.05));
   color:var(--text);
 }
 :root[data-theme=dark] .todo-panel .todo-list li.plan-card[data-urgency],:root[data-theme=dark] .calendar-chip[data-urgency],:root[data-theme=dark] .calendar-drag-ghost,:root[data-theme=dark] .plan-drag-preview{
-  background:color-mix(in srgb,var(--urgency-color) 21%,var(--surface));
+  background:color-mix(in srgb,var(--urgency-color) 18%,var(--surface));
 }
-.todo-panel .plan-quadrant.q1{--quadrant:#bd3d4c}.todo-panel .plan-quadrant.q2{--quadrant:#7856bd}.todo-panel .plan-quadrant.q3{--quadrant:#a26416}.todo-panel .plan-quadrant.q4{--quadrant:#737785}
+/* 状态色优先于象限色：超期红、临近琥珀、完成绿（浅底 + 色点一起切换） */
+.calendar-chip[data-urgency].state-overdue{
+  background:color-mix(in srgb,var(--red) 10%,var(--surface));
+  border-color:color-mix(in srgb,var(--red) 30%,var(--line));
+  --state-color:var(--red);
+}
+:root[data-theme=dark] .calendar-chip[data-urgency].state-overdue{background:color-mix(in srgb,var(--red) 22%,var(--surface))}
+.calendar-chip[data-urgency].state-soon{--state-color:var(--amber)}
+.calendar-chip[data-urgency].state-done{--state-color:var(--green)}
+.todo-panel .plan-quadrant.q1{--quadrant:#d4a017}.todo-panel .plan-quadrant.q2{--quadrant:#2f7fc1}.todo-panel .plan-quadrant.q3{--quadrant:#a67c52}.todo-panel .plan-quadrant.q4{--quadrant:#737785}
+/* Overdue items turn red regardless of their quadrant tint. */
+.todo-panel .todo-list li.plan-card.state-overdue[data-urgency],.calendar-chip.state-overdue[data-urgency]{
+  background:color-mix(in srgb,var(--red) 14%,var(--surface));
+  border-color:color-mix(in srgb,var(--red) 55%,var(--line));
+  --state-color:var(--red);
+}
+:root[data-theme=dark] .todo-panel .todo-list li.plan-card.state-overdue[data-urgency],:root[data-theme=dark] .calendar-chip.state-overdue[data-urgency]{
+  background:color-mix(in srgb,var(--red) 26%,var(--surface));
+}
 .calendar-chip[data-pending=true]{outline:2px solid var(--purple);outline-offset:-2px}
 .calendar-state-badge{position:absolute;right:4px;top:2px;font-size:9px;padding:0 3px;border-radius:3px}
-.calendar-chip:has(.calendar-state-badge) .calendar-chip-copy small{padding-right:28px}
 .calendar-drag-ghost small{color:var(--text)}
 .calendar-weeks{min-width:960px}
 .calendar-week-section{min-width:0}
@@ -25,10 +49,9 @@
 
 
 /* Deadline markers have no invented duration; keep one marker within an hour row. */
-.calendar-chip-copy{padding:4px 6px;gap:2px;line-height:1.25}
-.calendar-chip-copy small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.25}
-.calendar-chip:has(.calendar-state-badge) .calendar-chip-copy small{padding-right:0}
-.calendar-chip-copy strong{line-height:1.25}
+.calendar-chip-copy{padding:4px 8px;gap:2px;line-height:1.3}
+.calendar-chip-copy small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.3;color:var(--muted)}
+.calendar-chip-copy strong{line-height:1.3;font-weight:600}
 .calendar-all-day,.calendar-all-label{min-height:44px}
 .calendar-heading .calendar-hours-toggle{white-space:nowrap;padding:6px 8px}
 

@@ -21,12 +21,12 @@ export function withVaultLock<T>(userId: number, work: () => Promise<T>): Promis
 
 export async function loadDiary(date: string, userId: number): Promise<DiaryResponse> {
   assertDate(date);
-  const rows = await queryRows<{ content: string }>("SELECT content FROM diaries WHERE user_id = ? AND date = ?", [userId, date]);
+  const rows = await queryRows<{ content: string; saved_at: string }>("SELECT content, saved_at FROM diaries WHERE user_id = ? AND date = ?", [userId, date]);
   if (rows.length === 0) {
     return { document: emptyDiary(date), version: "0", exists: false };
   }
   const content = rows[0].content;
-  return { document: parseDiaryMarkdown(content, date), version: versionOf(content), exists: true };
+  return { document: parseDiaryMarkdown(content, date), version: versionOf(content), exists: true, savedAt: new Date(rows[0].saved_at).toISOString() };
 }
 
 export function saveDiary(

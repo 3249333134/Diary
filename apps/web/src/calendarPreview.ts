@@ -1,10 +1,11 @@
-import {previewScheduleSpan,displayScheduleSpan,resolveScheduleSpan,deadlineMinute} from '@diary/contracts';
+import {previewScheduleSpan,deadlineMinute} from '@diary/contracts';
 import type {ActionRow} from './api';
 import {planDueTime} from './planFilters';
 export type CalendarTarget={date:string;time:string;edge?:'start'|'end';startDate?:string;startTime?:string};
 export type CalendarPreview={row:ActionRow;target:CalendarTarget};
 export const calendarRowKey=(row:ActionRow)=>`${row.windowId?row.windowId+':':''}${row.date}:${row.task.id}`;
-const originalStart=(row:ActionRow)=>displayScheduleSpan(row.task,row.span||resolveScheduleSpan(row.task))?.start||'';
+/** 只有显式设置的开始时间才参与持续任务校验；创建时间不限制截止时间拖动。 */
+const originalStart=(row:ActionRow)=>row.task.startDate?`${row.task.startDate}T${row.task.startTime||'00:00'}`:'';
 export const sameCalendarTarget=(row:ActionRow,target:CalendarTarget)=>target.edge==='start'?originalStart(row)===`${target.date}T${target.time||'00:00'}`:(row.task.dueDate||row.task.plannedDate||'')===target.date&&(planDueTime(row.task)||'')===target.time;
 export function previewCalendarRows(rows:ActionRow[],previews:readonly CalendarPreview[]=[]):ActionRow[]{
  if(!previews.length)return rows;

@@ -1,4 +1,4 @@
-import { Maximize2,Minimize2,SlidersHorizontal } from 'lucide-react';
+import { ChevronLeft,ChevronRight,Maximize2,Minimize2,SlidersHorizontal } from 'lucide-react';
 import { useEffect, useRef,type ReactNode } from 'react';
 import type { PlanLayout } from './PlanNavigation';
 import type { PlanFilter } from './planFilters';
@@ -32,7 +32,11 @@ export function PlanToolbar({layout,onLayout,anchor,onAnchor,filter,filterLabel,
   return <WorkspaceToolbar className="plan-main-toolbar" label="计划工具栏">
     <div className="plan-date-tools">
       <strong className="plan-date-range" title={label} aria-label={`${range.from} 至 ${range.to}`}>{label}</strong>
-      <nav aria-label="日历日期"><button type="button" className="plan-today-button" title="回到今天" disabled={saving} onClick={()=>{if(!calendar)onLayout('fortnight');onAnchor(planClock().date);}}>今天</button></nav>
+      <nav aria-label="日历日期">
+        <button type="button" className="plan-step-button" title="上一期" aria-label="上一期" disabled={saving} onClick={()=>step(-1)}><ChevronLeft size={16}/></button>
+        <button type="button" className="plan-today-button" title="回到今天" disabled={saving} onClick={()=>{if(!calendar)onLayout('fortnight');onAnchor(planClock().date);}}>今天</button>
+        <button type="button" className="plan-step-button" title="下一期" aria-label="下一期" disabled={saving} onClick={()=>step(1)}><ChevronRight size={16}/></button>
+      </nav>
     </div>
     <nav ref={viewScroller} className="plan-view-switch" aria-label="计划视图"><GlassSegments label="选择计划视图" value={filter==='trash'?'list':layout} options={PLAN_LAYOUTS.map(([value,label])=>({value,label,disabled:filter==='trash'&&value!=='list'}))} onChange={onLayout} disabled={saving}/></nav>
     {search}<div className="plan-toolbar-actions">

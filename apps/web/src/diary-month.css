@@ -1,0 +1,18 @@
+/* 日记页 · 当月日记月历：与四象限小票夹同族但更轻，只为「哪天写过」点亮 */
+.diary-month { margin:2px 0 14px; }
+.diary-month-head { display:flex;align-items:center;gap:4px;margin:0 0 8px; }
+.diary-month-head strong { font-size:14px;font-weight:600; }
+.diary-month-head>button { display:grid;place-items:center;width:32px;height:32px;border:0;border-radius:9px;background:transparent;color:var(--muted);cursor:pointer; }
+.diary-month-head>button:hover { background:var(--purple-soft);color:var(--purple-ink); }
+.diary-month-count { margin-left:auto;font-size:12px;color:var(--muted); }
+.diary-month-week { display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin:0 0 4px;text-align:center;font-size:10px;color:var(--muted); }
+.diary-month-week i { font-style:normal;line-height:16px; }
+.diary-month-grid { display:grid;grid-template-columns:repeat(7,1fr);gap:5px; }
+.diary-month-day { position:relative;aspect-ratio:1;min-width:0;display:grid;place-items:center;border:0;border-radius:9px;background:transparent;color:var(--text);font:inherit;font-size:12px;font-variant-numeric:tabular-nums;cursor:pointer;padding:0; }
+.diary-month-day:hover { background:var(--purple-soft); }
+.diary-month-day[data-recorded] { background:color-mix(in srgb,var(--purple) 16%,var(--surface));color:var(--purple-ink);font-weight:600; }
+.diary-month-day[data-recorded] i { position:absolute;bottom:4px;left:50%;transform:translateX(-50%);width:4px;height:4px;border-radius:50%;background:var(--purple,var(--purple-ink)); }
+.diary-month-day[data-today] { outline:2px solid var(--purple,#7856bd);outline-offset:-2px; }
+.diary-month-day[data-selected] { background:var(--purple-strong);color:#fff;font-weight:700; }
+.diary-month-day[data-selected] i { background:#fff; }
+.diary-month-blank { visibility:hidden; }

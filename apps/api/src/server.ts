@@ -17,13 +17,13 @@ import crypto from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { assertDate, addDays, todayInTimezone, weekStart } from "./date.js";
 import { EntityIndex } from "./entities.js";
-import { listDiaryDates, loadDiary, saveDiary } from "./vault.js";
+import { listDiaryDates, loadDiary, readJson, saveDiary, writeJson } from "./vault.js";
 import { generateWeeklySummary } from "./weekly.js";
 import { splitSentenceWithAi, parseTodoFromText, suggestTags } from "./split.js";
 import { listActions, changeAction, actionRequestSchema } from './actions.js';
 import { listSchedule, scheduleQuery, updateSeries, seriesRequest } from './schedule.js';
 import { getAllQuickFacts, pinQuickFact, useQuickFact, unpinQuickFact } from "./quickfacts.js";
-import { registerAuth, hashPassword, verifyPassword, createSession, destroySession, verifySession, setSessionCookie, clearSessionCookie, getSessionToken } from "./auth.js";
+import { registerAuth, hashPassword, verifyPassword, createSession, destroySession, verifySession, setSessionCookie, clearSessionCookie, getSessionToken, authThrottle, authThrottleReset, normalizeCredential } from "./auth.js";
 import { pool, queryRows } from "./db.js";
 
 // ── SPA 静态文件服务：原生 fs ──
@@ -83,7 +83,10 @@ export async function buildServer() {
 
   /* ── 认证路由 ── */
   app.post<{ Body: { username: string; password: string } }>("/api/auth/register", async (request, reply) => {
-    const { username, password } = request.body || {};
+    const wait = authThrottle(request);
+    if (wait) return reply.code(429).send({ error: `尝试过于频繁，请 ${Math.ceil(wait / 60)} 分钟后再试` });
+    const username = normalizeCredential((request.body as { username?: string } | undefined)?.username);
+    const password = normalizeCredential((request.body as { password?: string } | undefined)?.password);
     if (!username || !password) return reply.code(400).send({ error: "用户名和密码不能为空" });
     if (username.length < 2 || username.length > 80) return reply.code(400).send({ error: "用户名长度 2-80" });
     if (password.length < 6) return reply.code(400).send({ error: "密码至少 6 位" });
@@ -93,18 +96,23 @@ export async function buildServer() {
     const [result] = await pool.query("INSERT INTO users (username, password_hash) VALUES (?, ?)", [username, hash]);
     const userId = (result as { insertId: number }).insertId;
     const token = await createSession(userId);
+    authThrottleReset(request);
     setSessionCookie(reply, token);
     return { id: userId, username };
   });
 
   app.post<{ Body: { username: string; password: string } }>("/api/auth/login", async (request, reply) => {
-    const { username, password } = request.body || {};
+    const wait = authThrottle(request);
+    if (wait) return reply.code(429).send({ error: `尝试过于频繁，请 ${Math.ceil(wait / 60)} 分钟后再试` });
+    const username = normalizeCredential((request.body as { username?: string } | undefined)?.username);
+    const password = normalizeCredential((request.body as { password?: string } | undefined)?.password);
     if (!username || !password) return reply.code(400).send({ error: "用户名和密码不能为空" });
     const rows = await queryRows<{ id: number; password_hash: string }>("SELECT id, password_hash FROM users WHERE username = ?", [username]);
-    if (rows.length === 0) return reply.code(401).send({ error: "用户名或密码错误" });
+    if (rows.length === 0) { request.log.warn({ triedUser: username }, "login failed: unknown username"); return reply.code(401).send({ error: "用户名或密码错误" }); }
     const user = rows[0];
-    if (!(await verifyPassword(password, user.password_hash))) return reply.code(401).send({ error: "用户名或密码错误" });
+    if (!(await verifyPassword(password, user.password_hash))) { request.log.warn({ triedUser: username }, "login failed: wrong password"); return reply.code(401).send({ error: "用户名或密码错误" }); }
     const token = await createSession(user.id);
+    authThrottleReset(request);
     setSessionCookie(reply, token);
     return { id: user.id, username };
   });
@@ -186,6 +194,39 @@ export async function buildServer() {
     const start = weekStart(date);
     const dates = await listDiaryDates(userId, start, addDays(start, 6));
     return { start, end: addDays(start, 6), entries: await Promise.all(dates.map(async (item) => ({ date: item, document: (await loadDiary(item, userId)).document }))) };
+  });
+
+  /* 整库备份：导出/导入全部日记与旁路设置，用于把数据迁移到手机本地模式（或反向恢复）。 */
+  const backupSetting = (name: string) => `${vaultPaths.system}/${name}.json`;
+  const BACKUP_SETTINGS = ['tags', 'shared-tags', 'plan-categories', 'plan-views', 'plan-window-order', 'quick-facts', 'place-parents'];
+  app.get('/api/export', async (request) => {
+    const userId = request.userId!;
+    const dates = await listDiaryDates(userId);
+    const diaries = await Promise.all(dates.map(async (date) => {
+      const loaded = await loadDiary(date, userId);
+      return { date, document: loaded.document, version: loaded.version, savedAt: loaded.savedAt };
+    }));
+    const settings: Record<string, unknown> = {};
+    for (const name of BACKUP_SETTINGS) settings[name] = await readJson<unknown>(backupSetting(name), null, userId);
+    return { format: 'diary-backup', version: 1, exportedAt: new Date().toISOString(), diaries, settings };
+  });
+  app.post('/api/import', async (request) => {
+    const userId = request.userId!;
+    const payload = (request.body || {}) as { diaries?: Array<{ date: string; document: unknown }>; settings?: Record<string, unknown> };
+    if (!Array.isArray(payload.diaries)) throw Object.assign(new Error('备份文件格式不正确'), { statusCode: 400 });
+    let imported = 0;
+    const results: Array<{ date: string; savedAt: string }> = [];
+    for (const entry of payload.diaries) {
+      if (!entry?.date || !entry.document) continue;
+      const saved = await saveDiary(entry.date, entry.document as never, (await loadDiary(entry.date, userId)).version, userId, { analyze: false });
+      results.push({ date: entry.date, savedAt: saved.savedAt || new Date().toISOString() });
+      imported++;
+    }
+    for (const [name, value] of Object.entries(payload.settings || {})) {
+      if (value != null && BACKUP_SETTINGS.includes(name)) await writeJson(backupSetting(name), value, userId);
+    }
+    try { const index = await getIndex(userId); await index.rebuild(); } catch { /* 索引稍后刷新 */ }
+    return { ok: true, imported, results };
   });
 
   app.get<{ Querystring: { q?: string; type?: string; limit?: string } }>("/api/entities", async (request) => {

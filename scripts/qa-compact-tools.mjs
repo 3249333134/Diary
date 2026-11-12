@@ -3,7 +3,7 @@ import {mkdir,writeFile} from 'node:fs/promises';
 import assert from 'node:assert/strict';
 const browser=await chromium.launch({executablePath:'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',headless:true});
 await mkdir('qa/compact-tools',{recursive:true});const results=[];
-try { for(const width of [375,768,1440])for(const theme of ['light','dark']) {
+try { for(const width of [375,624,1440])for(const theme of ['light','dark']) {
 const page=await browser.newPage({viewport:{width,height:900},hasTouch:width<900});const errors=[];page.on('pageerror',e=>errors.push(e.message));
 await page.addInitScript(theme=>localStorage.setItem('diary.theme',theme),theme);
 await page.route('**/api/diaries/*',async route=>{if(route.request().method()==='PUT')await route.fulfill({json:{document:route.request().postDataJSON(),version:'qa',exists:true}});else await route.continue();});

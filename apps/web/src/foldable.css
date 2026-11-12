@@ -1,0 +1,125 @@
+/* ============================================================
+   折叠屏适配层（最后加载，优先级最高）
+   - 双折叠展开：近方形中等视口（宽高均 ≥640 且宽 ≤1099），按桌面双栏渲染
+   - 三折叠全展开：宽幅大屏（≥1100），落桌面断点，此处只做密度微调
+   - 铰链：--fold-hinge-w 由 foldable.ts 检测注入，内容避开铰链
+   ============================================================ */
+:root { --fold-hinge-w: 0px; }
+
+/* 宽视口下限制小票夹月历格子尺寸，避免拉伸成大方块（手机不受影响） */
+@media (min-width:640px) {
+  .receipt-month-grid { max-width:455px; margin-inline:auto; }
+  .receipt-week-head { max-width:455px; margin-inline:auto; }
+  .receipt-month-nav { max-width:455px; }
+}
+
+/* ---------- 双折叠展开（近方形中等视口） ---------- */
+@media (min-width:640px) and (min-height:640px) and (max-width:1099px) {
+
+  /* 壳层：纵向两段 —— 内容在上，快速选择栏移到底部横条；底部主导航仍在其下 */
+  .app-shell {
+    display:flex; flex-direction:column;
+    row-gap:var(--fold-hinge-w,0px);
+  }
+  .main-content { order:1; flex:1 1 0; min-height:0; padding-left:20px; padding-right:20px; }
+  .desktop-status { display:flex; }
+  .mobile-status { display:none; }
+  .mobile-workspace-switch { display:none; }
+
+  /* 快速选择栏：侧栏 → 底部横向条（位于主导航上方，内容不与日历/日程争宽） */
+  .date-rail {
+    order:2; position:static; flex:none; height:auto; min-height:0; max-height:none;
+    display:flex; flex-direction:row; align-items:center; gap:10px;
+    margin:0 10px calc(76px + env(safe-area-inset-bottom,0px));
+    border:1px solid var(--line); border-radius:14px;
+    overflow-x:auto; overflow-y:hidden; padding:6px 12px;
+    box-shadow:inset 0 1px 0 var(--glass-edge), 0 12px 30px rgba(45,29,75,.09);
+  }
+  .main-content[data-workspace]>.workspace-footer {
+    display:block; position:fixed; left:12px; right:12px;
+    bottom:calc(6px + env(safe-area-inset-bottom,0px)); z-index:40;
+    flex:none; height:auto;
+  }
+  .date-rail .brand, .date-rail .rail-note, .date-rail .rail-today, .date-rail .today-button { display:none; }
+  .context-rail { display:none; }
+  .app-shell.social-app:is([data-main-page=communications],[data-main-page=mine]) .date-rail { display:none; }
+  .date-rail .week-list { display:flex; flex-direction:row; gap:6px; flex:none; }
+  .date-rail .week-list button { flex:none; width:auto; min-width:52px; min-height:38px; padding:0 10px; border-radius:10px; }
+  .date-rail>.diary-rail-navigation, .date-rail .plan-rail-navigation { display:flex; flex-direction:row; align-items:center; gap:14px; flex:none; }
+  .date-rail .plan-rail-navigation nav { display:flex; flex-direction:row; gap:6px; }
+  .date-rail .plan-rail-navigation .plan-rail-group h2 { display:none; }
+  .date-rail .plan-rail-navigation .plan-rail-group { margin:0; }
+  .date-rail .plan-rail-navigation .plan-rail-group nav { display:flex; flex-direction:row; gap:6px; }
+  .date-rail .plan-rail-navigation .plan-rail-filter { flex:none; margin:0; }
+  .date-rail .plan-rail-navigation .plan-rail-caption { display:none; }
+  .date-rail>.diary-rail-navigation button, .date-rail .plan-rail-navigation button {
+    flex:none; flex-direction:row; width:auto; min-width:0; min-height:36px;
+    padding:0 12px; font-size:12.5px; gap:7px; justify-content:flex-start;
+    white-space:nowrap; border-radius:999px;
+  }
+  .section-nav {
+    position:static; z-index:auto;
+    display:flex; flex-direction:row; gap:6px;
+    width:auto; min-height:0; max-height:none;
+    margin:0; padding:6px 10px; overflow-x:auto; overflow-y:hidden;
+    border:1px solid var(--line); border-radius:999px;
+    box-shadow:inset 0 1px 0 var(--glass-edge), 0 12px 30px rgba(45,29,75,.09);
+    background:var(--glass); backdrop-filter:var(--glass-blur); -webkit-backdrop-filter:var(--glass-blur);
+  }
+  .section-nav button.active { background:var(--purple-soft); color:var(--purple-ink); }
+  .section-nav button.active svg { filter:none; }
+
+  /* 内容轨道：取消横向轮播，恢复桌面单面板显示 */
+  .workspace-track {
+    display:block; height:auto; min-height:0; width:100%;
+    grid-auto-flow:row; grid-auto-columns:auto; grid-template-rows:none;
+    overflow:visible; scroll-snap-type:none; scrollbar-width:thin;
+  }
+  .workspace-panel { display:none !important; height:auto; min-height:0; overflow:visible; scroll-snap-align:none; }
+  .workspace-panel[data-active="true"] { display:block !important; }
+
+  /* 快速记录台：两栏利用宽度 */
+  .quick-capture { padding:20px; }
+  .capture-row { grid-template-columns:minmax(0,1fr) auto; align-items:end; }
+  .capture-row > button { min-height:46px; }
+  .capture-row textarea { font-size:14px; min-height:92px; }
+  .split-grid { grid-template-columns:1fr 1fr; }
+
+  /* 计划页工具栏：恢复桌面形态，允许换行避免裁切 */
+  .plan-main-toolbar { flex-basis:auto; gap:8px; flex-wrap:wrap; }
+  .plan-main-toolbar .global-search-trigger { flex:1 1 200px; min-width:180px; }
+  .plan-date-tools { flex-basis:auto; max-width:none; }
+  .plan-date-range { position:static; font-size:12px; max-width:none; line-height:1.4; }
+  .plan-date-tools nav button { min-width:44px; min-height:42px; padding:4px 8px; font-size:13px; }
+  .plan-toolbar-actions { gap:6px; }
+  .plan-toolbar-actions button { min-width:44px; min-height:42px; padding:4px 8px; }
+  .plan-browse-tools { flex-direction:row; align-items:center; gap:10px; }
+  .plan-browse-tools .plan-category-tabs button { min-height:38px; }
+  /* 视图切换保持内部横向滚动设计（plan-density 原方案），仅给日期工具留足空间 */
+
+  /* 日记工具栏：恢复桌面元素 */
+  .diary-main-toolbar { gap:8px; padding:0 0 6px; }
+  .diary-main-toolbar .diary-desktop-action { display:flex; }
+  .diary-toolbar-count>span { display:inline; }
+  .diary-workspace[data-record-workspace=true] { padding:0; }
+
+  /* 月视图左右分栏（折叠展开）：左月历 + 右当日日程，日历列可收缩 */
+  .calendar-month-layout[data-month-split=true] { grid-template-columns:minmax(228px,320px) minmax(180px,1fr); gap:16px; }
+  .calendar-month-layout[data-month-split=true] .calendar-month-day-pane { padding:8px 4px 8px 0; }
+}
+
+/* ---------- 三折叠全展开（宽幅大屏 1100–1500）：限制拉伸、提升密度 ---------- */
+@media (min-width:1100px) and (max-width:1500px) {
+  .app-shell { grid-template-columns:192px minmax(0,1fr) 232px; }
+  .main-content { padding-left:24px; padding-right:24px; }
+  .app-shell.social-app:not([data-main-page=diary]) { grid-template-columns:192px minmax(0,1fr); }
+}
+
+/* ---------- 双折叠铰链在窄屏态（单屏使用）：内容与底栏避开铰链 ---------- */
+@media (max-width:639px) {
+  :root[data-fold-hinge="vertical"] .section-nav { padding-left:calc(8px + var(--fold-hinge-w,0px)); padding-right:calc(8px + var(--fold-hinge-w,0px)); }
+}
+
+@media (prefers-reduced-motion:reduce) {
+  .section-nav, .workspace-track { transition:none !important; }
+}

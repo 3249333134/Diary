@@ -3,6 +3,8 @@ import type {ScheduleSpan,PersonalMemorySnapshot,PersonalMemory,MemoryCandidate,
 import type { PlanCategory, CaptureDraft, CompletionRecord, DiaryDocument, DiaryResponse, EntityRecord, EntityType, PinQuickFactRequest, QuickFact, SentenceSplitResult, TagStore, Todo, RecordRef } from "@diary/contracts";
 import type {FieldIssue} from '@diary/contracts';
 import type {SocialSnapshot,SharedWindow,SocialPerson,Organization,OrganizationChange,OrganizationImpact,WindowGrant} from '@diary/contracts';
+import { LocalHttpError, localModeEnabled, localRequest, resolveApiUrl, socialViaServer, syncUser } from './local';
+import { handleLocalUpload } from './local/handlers';
 export class ApiError extends Error {
   constructor(message:string,public status=0,public data:{code?:string;issues?:FieldIssue[];requestId?:string;current?:DiaryResponse}={}) { super(message); this.name='ApiError'; }
 }
@@ -18,7 +20,7 @@ if(typeof window!=='undefined')window.addEventListener('diary-account-change',in
 function request<T>(path:string,init?:RequestInit):Promise<T>{
  const method=init?.method||'GET',planRead=method==='GET'&&/^\/api\/(actions|schedule|shared-tasks)(\?|$)/.test(path);
  if(method!=='GET'&&/^\/api\/(actions|diaries|schedule|shared-windows|organizations)/.test(path)){
-  invalidatePlanReads();return requestRaw<T>(path,init).finally(invalidatePlanReads);
+  invalidatePlanReads();window.dispatchEvent(new Event('diary-plan-mutated'));return requestRaw<T>(path,init).finally(()=>{invalidatePlanReads();window.dispatchEvent(new Event('diary-plan-mutated'));});
  }
  if(!planRead)return requestRaw<T>(path,init);
  const key=planEpoch+':'+path;if(planCache.has(key))return Promise.resolve(planCache.get(key) as T);
@@ -26,12 +28,56 @@ function request<T>(path:string,init?:RequestInit):Promise<T>{
  const epoch=planEpoch,flight=requestRaw<T>(path,init).then(data=>{if(epoch===planEpoch)planCache.set(key,data);return data;}).finally(()=>planFlights.delete(key));planFlights.set(key,flight);return flight;
 }
 
+/** 只存在于云端的社交/共同窗口数据：登录且在线时直连服务器，离线回退本地空快照 */
+function isCloudOnlyPath(path: string, init?: RequestInit): boolean {
+  // 登录/注册/退出是明确的用户操作，必须打到真实服务器（离线时由上层提示网络错误）
+  if (/^\/api\/auth\/(login|register|logout)$/.test(path)) return true;
+  if (/^\/api\/(social|social\/read|friends|friend-groups|shared-windows|organizations|organization-invitations|shared-tasks)(\/|\?|$)/.test(path)) return true;
+  if (path.startsWith('/api/actions')) {
+    try { return !!(init?.body && typeof init.body === 'string' && JSON.parse(init.body).windowId); } catch { return false; }
+  }
+  return false;
+}
+
 async function requestRaw<T>(path: string, init?: RequestInit): Promise<T> {
+  // 单机模式：请求不出设备，直接打到 WebView 内的本地实现。
+  if (localModeEnabled()) {
+    // 登录/注册/退出必须打到真实服务器；已登录云端且在线时好友/组织/共同窗口等也直连云端（离线时 GET 回退本地空快照）
+    const authOperation = /^\/api\/auth\/(login|register|logout)$/.test(path);
+    // 本地优先模式下 auth/me 优先返回云端登录身份（「我的」页顶部展示登录账号，而非「本地」占位）
+    if (path === '/api/auth/me') {
+      const cloudUser = syncUser();
+      if (cloudUser) return cloudUser as T;
+    }
+    if ((authOperation || socialViaServer()) && isCloudOnlyPath(path, init)) {
+      try {
+        return await remoteRequest<T>(path, init);
+      } catch (error) {
+        if ((init?.method || 'GET') === 'GET' && error instanceof ApiError && error.status === 0) {
+          return localRequest(path, init) as T;
+        }
+        throw error;
+      }
+    }
+    try {
+      return await localRequest(path, init) as T;
+    } catch (error) {
+      if (error instanceof LocalHttpError) {
+        if (error.status === 401) window.dispatchEvent(new Event('diary-auth-required'));
+        throw new ApiError(error.status === 401 ? '登录已失效，重新登录后可继续保存' : String(error.body?.error || error.message), error.status, error.body as {code?:string;issues?:FieldIssue[];requestId?:string;current?:DiaryResponse});
+      }
+      throw error;
+    }
+  }
+  return remoteRequest<T>(path, init);
+}
+
+async function remoteRequest<T>(path: string, init?: RequestInit): Promise<T> {
   const controller = new AbortController();
   const timer = window.setTimeout(() => controller.abort(), (path === "/api/split-sentence" || path === "/api/parse-todo" || path === "/api/capture/parse") ? 45_000 : 15_000);
   try {
     const hasBody = init?.body != null;
-    const response = await fetch(path, { ...init, credentials: 'include', signal: controller.signal, headers: hasBody ? { "content-type": "application/json", ...init?.headers } : init?.headers });
+    const response = await fetch(resolveApiUrl(path), { ...init, credentials: 'include', signal: controller.signal, headers: hasBody ? { "content-type": "application/json", ...init?.headers } : init?.headers });
     const data = await response.json().catch(() => ({}));
     if (!response.ok) {
       if(response.status===401&&!path.startsWith('/api/auth/')) window.dispatchEvent(new Event('diary-auth-required'));
@@ -109,15 +155,19 @@ export const api = {
   unpinQuickFact: (id: string) => request<{ ok: boolean }>(`/api/quick-facts/${id}`, { method: "DELETE" }),
   summarize: (date: string, useAi: boolean) => request<{ ok: boolean; skipped?: boolean; reason?: string; mode?: string; summaryPath?: string }>("/api/weekly-summaries", { method: "POST", body: JSON.stringify({ date, useAi }) }),
   upload: async (file: File, date?: string): Promise<{ path: string; name: string; size: number }> => {
+    if (localModeEnabled()) return handleLocalUpload(file, date);
     const fd = new FormData();
     fd.append("file", file);
     const url = date ? `/api/upload?date=${date}` : `/api/upload`;
-    const response = await fetch(url, { method: "POST", body: fd, credentials: 'include' });
+    const response = await fetch(resolveApiUrl(url), { method: "POST", body: fd, credentials: 'include' });
     const data = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(data.error || `上传失败（${response.status}）`);
     return data;
   },
-  assetUrl: (path: string) => `/${path}`,
+  assetUrl: (path: string) => (path.startsWith('data:') ? path : resolveApiUrl(`/${path}`)),
+  /** 整库备份：服务端与本地模式都实现，便于把电脑上的数据搬到手机。 */
+  exportData: () => request<{ format: string; version: number; exportedAt: string; diaries: Array<{ date: string; document: DiaryDocument; version: string }>; settings: Record<string, unknown> }>('/api/export'),
+  importData: (payload: { diaries: Array<{ date: string; document: DiaryDocument }>; settings?: Record<string, unknown> }) => request<{ ok: boolean; imported: number }>('/api/import', { method: 'POST', body: JSON.stringify(payload) }),
   auth: {
     me: () => request<{ id: number; username: string }>('/api/auth/me'),
     login: (username: string, password: string) => request<{ id: number; username: string }>('/api/auth/login', { method: 'POST', body: JSON.stringify({ username, password }) }),

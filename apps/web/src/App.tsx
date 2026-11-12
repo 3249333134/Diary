@@ -5,6 +5,7 @@ import {AttachmentField} from './AttachmentField';
 import {viewportFrame} from './viewportFrame';
 import {useWorkspaceState,useWorkspaceSet} from './workspaceState';
 import {SocialContext,useSocialState,MainNavigation,Communications,MyAccount,type MainPage} from './Social';
+import {DiaryMonthOverview} from './DiaryMonthOverview';
 import {useGlassConfirm} from './GlassConfirm';
 import {GlassDialog,GlassComboBox} from './GlassUI';
 import {diaryPresets} from './diaryPresets';
@@ -19,6 +20,8 @@ import { DiaryToolbar, type SaveStatus } from './WorkspaceTools';
 import {Creation,type CreationRequest,type CreationResult} from './Creation';
 import {appendCreation,creationIssues,creationTask,type CreationDraft,type CreationKind} from './creationDraft';
 import { planClock } from './planFilters';
+import { initMobileBridge } from './mobileBridge';
+import { initSync, syncUser } from './local';
 import { SharedTagInput } from './PlanFields';
 import { useCompactBrowse } from './useCompactBrowse';
 import { todoSchema } from '@diary/contracts';
@@ -40,6 +43,8 @@ import { PlanNavigation, type PlanToolAction, type PlanNavigationState } from '.
 import { Login } from './Login';
 
 type Conflict = { local: DiaryDocument; remote: DiaryDocument; remoteVersion: string };
+/** 手机布局 = 窄屏（≤639）或矮宽屏（横屏手机）。折叠屏/三折叠展开后的中等视口（宽高均 ≥640）按桌面模式渲染。 */
+const PHONE_LAYOUT_MQ = '(max-width:639px), (min-width:640px) and (max-width:1099px) and (max-height:639px)';
 const RecordContext = createContext<{ create: (ref: RecordRef) => void; open: (ref: RecordRef) => void; focus?: RecordRef }>({ create: () => {}, open: () => {} });
 function RecordActions({ reference, task }: { reference: RecordRef; task?: RecordRef }) {
   const actions = useContext(RecordContext);
@@ -284,7 +289,7 @@ function QuickCapture({ entities, onApply }: { entities: EntityRecord[]; onApply
   </section>;
 }
 
-function FactsPanel({ document, update, common }: { document: DiaryDocument; update: (document: DiaryDocument) => void; common: Pick<EntityFieldProps, "entities" | "tags" | "onCreateTag"> }) {
+function FactsPanel({ document, update, common, onDate }: { document: DiaryDocument; update: (document: DiaryDocument) => void; common: Pick<EntityFieldProps, "entities" | "tags" | "onCreateTag">; onDate: (date: string) => void }) {
   const { focus } = useContext(RecordContext);
   const events = useMemo(() => {
     const list = [...document.facts.events];
@@ -404,6 +409,7 @@ function FactsPanel({ document, update, common }: { document: DiaryDocument; upd
 
   return <DiaryPanel id="facts-title" title="今日事实" className="facts-panel" onInformation={()=>setShowInformation(true)} onCreate={addEvent}>
     {confirmation.dialog}
+    <DiaryMonthOverview date={document.date} onDate={onDate} />
     {showInformation && <DiaryInformation title="今日信息" onClose={()=>setShowInformation(false)}><div className="diary-day-information">
       {(['weather','sleep','mood'] as const).map((key,index)=><label className="field" key={key}><span>{['天气','睡眠','心情'][index]}</span><GlassComboBox label={['天气','睡眠','心情'][index]} fieldPath={key} value={document[key]} options={diaryPresets[key]} onChange={value=>update({...document,[key]:value})}/><FieldHint path={key} value={document[key]}/></label>)}
       <label className="field diary-day-note"><span>今日备注</span><textarea id="compact-day-note" data-field="facts.note" rows={4} value={document.facts.note} onChange={event=>update({...document,facts:{...document.facts,note:event.target.value}})} placeholder="补充今天的感受或背景（可选）"/><FieldHint path="facts.note" value={document.facts.note}/></label>
@@ -662,6 +668,7 @@ function ConflictBanner({ conflict, onRemote, onLocal }: { conflict: Conflict; o
 }
 
 export function App() {
+  useEffect(()=>{initMobileBridge();initSync();},[]);
   const [authState, setAuthState] = useState<{ checking: boolean; user: { id: number; username: string } | null }>({ checking: true, user: null });
   const account=String(authState.user?.id||'guest');
   const activeAccount=useRef(account);activeAccount.current=account;
@@ -742,8 +749,8 @@ export function App() {
     update(); viewport?.addEventListener('resize', update); viewport?.addEventListener('scroll', update); window.addEventListener('resize', update);
     return () => { viewport?.removeEventListener('resize', update); viewport?.removeEventListener('scroll', update); window.removeEventListener('resize', update); for(const name of ['--app-height','--viewport-width','--viewport-top','--viewport-left'])window.document.documentElement.style.removeProperty(name); };
   }, []);
-  const [mobileLayout,setMobileLayout]=useState(()=>window.matchMedia('(max-width:899px)').matches);
-  useEffect(()=>{const media=window.matchMedia('(max-width:899px)'),update=()=>setMobileLayout(media.matches);media.addEventListener('change',update);return()=>media.removeEventListener('change',update);},[]);
+  const [mobileLayout,setMobileLayout]=useState(()=>window.matchMedia(PHONE_LAYOUT_MQ).matches);
+  useEffect(()=>{const media=window.matchMedia(PHONE_LAYOUT_MQ),update=()=>setMobileLayout(media.matches);media.addEventListener('change',update);return()=>media.removeEventListener('change',update);},[]);
   const [showReceipts, setShowReceipts] = useState(false);
   const [showTodos, setShowTodos] = useWorkspaceState(account,'navigation.plan',true);
   const browseRef = useRef<HTMLElement>(null);
@@ -958,13 +965,13 @@ export function App() {
     setActiveTab(index);
     requestAnimationFrame(() => {
       const track = trackRef.current;
-      if (track && window.matchMedia('(max-width: 899px)').matches) track.scrollTo({ left: index === 4 ? 0 : index * track.clientWidth, behavior: 'auto' });
+      if (track && mobileLayout) track.scrollTo({ left: index === 4 ? 0 : index * track.clientWidth, behavior: 'auto' });
     });
   };
   const onTrackScroll = () => {
     if (activeTab === 4) return;
     const track = trackRef.current;
-    if (!track || !window.matchMedia("(max-width: 899px)").matches) return;
+    if (!track || !mobileLayout) return;
     const trackLeft = track.getBoundingClientRect().left;
     const panels = Array.from(track.children) as HTMLElement[];
     const nearest = panels.reduce((best, item, index) => {
@@ -975,7 +982,7 @@ export function App() {
   };
 
   const panel = (index: number) => {
-    if (index === 0) return <FactsPanel document={diary} update={updateDiary} common={common} />;
+    if (index === 0) return <FactsPanel document={diary} update={updateDiary} common={common} onDate={setDate} />;
     if (index === 1) return <TextPanel kind="learn" document={diary} update={updateDiary} common={common} />;
     if (index === 2) return <TextPanel kind="input" document={diary} update={updateDiary} common={common} />;
     if (index === 3) return <IdeaPanel document={diary} update={updateDiary} tags={tags} onCreateTag={common.onCreateTag} />;
@@ -984,7 +991,7 @@ export function App() {
   const diaryNavigation=<nav className={`section-nav${!mobileLayout&&activeTab!==4?' diary-rail-navigation':''}`} role="tablist" aria-label="日记栏目">{tabs.map((tab,index)=>{const Icon=tab.icon;return <button type="button" key={tab.id} role="tab" aria-selected={activeTab===index} aria-controls={`panel-${tab.id}`} className={activeTab===index?'active':''} onClick={()=>selectTab(index)}><Icon/><span>{tab.label}</span></button>;})}</nav>;
 
   if (authState.checking) {
-    return <div className="login-page"><div className="login-card" style={{textAlign:'center'}}>加载中...</div></div>;
+    return <div className="login-page"><div className="login-boot"><span className="login-boot-spinner"/><p>正在连接你的日记…</p></div></div>;
   }
   if (!authState.user) {
     return <Login onAuth={async () => { try { const me = await api.auth.me(); setAuthState({ checking: false, user: me }); } catch { setAuthState({ checking: false, user: null }); } }} />;
@@ -997,11 +1004,15 @@ export function App() {
   const openDiaryInformation=()=>activeTab<4?invokeDiary(activeTab,'information'):setDiaryTools(true);
     const toggleTheme=()=>setTheme(theme==='light'?'dark':'light');
   // 小票夹：聚合近四周的日记小票 + 所有已完成日程的小票
-  const openReceiptVault = async () => {
+  const openReceiptVault = async (day?: string) => {
     setVault(old => ({ ...old, open: true, loading: true }));
     try {
+      // 周覆盖范围延伸到月初，保证月历总览里点击任何一天都能看到当天小票
+      const firstOfMonth = `${date.slice(0, 7)}-01`;
+      const offsets: number[] = [];
+      for (let offset = 0; ; offset -= 7) { offsets.push(offset); if (addDays(date, offset) <= firstOfMonth) break; }
       const [weeks, { tasks }] = await Promise.all([
-        Promise.all([0, -7, -14, -21].map(offset => api.week(addDays(date, offset)))),
+        Promise.all(offsets.map(offset => api.week(addDays(date, offset)))),
         api.actions(),
       ]);
       const entries = weeks.flatMap(result => result.entries);
@@ -1016,7 +1027,7 @@ export function App() {
       const seen = new Set<string>();
       const unique = list.filter(receipt => seen.has(receipt.id) ? false : (seen.add(receipt.id), true));
       unique.sort((a, b) => b.date.localeCompare(a.date) || (b.time || '').localeCompare(a.time || ''));
-      setVault({ open: true, loading: false, day: unique[0]?.date, receipts: unique });
+      setVault({ open: true, loading: false, day: day || unique[0]?.date, receipts: unique });
     } catch (error) {
       setVault({ open: true, loading: false, receipts: [] });
       setActionError(error instanceof Error ? error.message : '小票夹读取失败');
@@ -1035,7 +1046,7 @@ export function App() {
       <div hidden={showTodos||!!socialPage}><div className="rail-today"><CalendarDays /><div><strong>{todayLabel}</strong><span>{date}</span></div></div>
       <div className="week-list">{currentWeekDates.map((item) => <button type="button" key={item} className={item === date ? "active" : ""} onClick={() => setDate(item)}><span>{shortDate(item)}</span>{recordedDates.has(item) && <i aria-label="已有日记" />}</button>)}</div>
       <button type="button" className="today-button" onClick={() => setDate(initialDate)}>回到今天</button>
-      </div>{!mobileLayout&&!socialPage&&!showTodos&&!showReceipts&&diaryNavigation}{!socialPage&&showTodos&&<PlanNavigation state={planNavigation} onAction={requestPlanTool}/>}<div className="rail-note"><strong>{authState.user?.username}</strong><span>已登录云端</span></div>
+      </div>{!mobileLayout&&!socialPage&&!showTodos&&!showReceipts&&diaryNavigation}{!socialPage&&showTodos&&<PlanNavigation state={planNavigation} onAction={requestPlanTool}/>}<div className="rail-note"><strong>{syncUser()?.username||authState.user?.username}</strong><span>{syncUser()?'已登录云端':'单机模式'}</span></div>
     </aside>
 
     <main ref={browseRef} id="main-content" className="main-content" data-record-workspace={recordWorkspace||undefined} data-fullscreen={fullscreen||undefined} data-compact={compactBrowse.compact} data-workspace={socialPage|| (showTodos ? 'plan' : showReceipts ? 'receipts' : tabs[activeTab].id)}>
@@ -1063,7 +1074,7 @@ export function App() {
       {socialPage==='communications'&&<Communications onOpenWindow={(windowId,taskId)=>{navigate('plan');requestPlanTool('window',windowId);if(taskId)setFocusRecord({date:date,kind:'todo',id:taskId,summary:'',windowId});}} onPublishTask={(windowId)=>{navigate('plan');beginCreation('plan',{windowId});}}/>}
       {socialPage==='mine'&&(vault.open
         ? vault.loading ? <div className="receipt-vault"><p role="status">正在整理小票夹…</p></div> : <div className="receipt-vault"><ReceiptCollection key="vault" diary={diary} saved receipts={vault.receipts.filter(receipt=>receipt.date===vaultDay)} total={vault.receipts.length} days={vaultDays} day={vaultDay} onDay={next=>setVault(old=>({...old,day:next}))} heading="小票夹" onClose={closeVault} onWrite={()=>{closeVault();navigate('plan');}} /></div>
-        : <MyAccount username={authState.user.username} theme={theme} onTheme={toggleTheme} onLogout={()=>void handleLogout()} onReceipts={()=>void openReceiptVault()} onDemo={async code=>{await prepareAction();if(hasCaptureDraft)throw new Error('请先保存新增草稿，再切换演示身份');await api.demoAccount(code);window.location.reload();}}/>)}
+        : <MyAccount username={authState.user.username} theme={theme} onTheme={toggleTheme} onLogout={()=>void handleLogout()} onReceipts={()=>void openReceiptVault()} onOpenVaultDay={day=>void openReceiptVault(day)} onDemo={async code=>{await prepareAction();if(hasCaptureDraft)throw new Error('请先保存新增草稿，再切换演示身份');await api.demoAccount(code);window.location.reload();}}/>)}
     </main>
 
     {!showTodos&&!socialPage&&<aside className="context-rail" aria-label="本周概览">

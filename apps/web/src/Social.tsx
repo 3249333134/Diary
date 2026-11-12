@@ -7,6 +7,10 @@ import {fullSocialChange,normalizeSocialChange,mergeSocialChanges,reconcileSocia
 import {GlassSelect} from './GlassSelect';
 import {GlassChoices} from './GlassChoices';
 import {ObsidianDevices} from './ObsidianDevices';
+import {ReceiptOverview} from './ReceiptOverview';
+import {DataBackup} from './DataBackup';
+import {socialViaServer, serverBaseUrl, localModeEnabled, syncUser} from './local';
+import {CloudAccount} from './CloudAccount';
 import {usePlanCategories} from './PlanCategories';
 import './social.css';
 
@@ -22,9 +26,10 @@ export function useSocialState(userId?:number){
   const account=identity.current,epoch=generation.current;
   const work=async()=>{while(pending.current&&identity.current===account&&generation.current===epoch){const batch=pending.current;pending.current=undefined;let plans=batch.domains.includes('plans');
    try{if(batch.domains.includes('social')){const next=await api.social();if(identity.current!==account||generation.current!==epoch)return;
+    if(localModeEnabled())setConnected(socialViaServer());
     if(next.profile&&Array.isArray(next.windows)){const previous=snapshot.current;if(loadedAccount.current===account&&(JSON.stringify(previous.windows)!==JSON.stringify(next.windows)||JSON.stringify(previous.organizations)!==JSON.stringify(next.organizations)))plans=true;
      const stable=reconcileSocial(previous,next);snapshot.current=stable;loadedAccount.current=account;setData(stable);setError('');}
-   }}catch(e){if(identity.current===account&&generation.current===epoch)setError(e instanceof Error?e.message:'通讯暂时无法读取');}
+   }}catch(e){if(identity.current===account&&generation.current===epoch){setError(e instanceof Error?e.message:'通讯暂时无法读取');if(localModeEnabled())setConnected(false);}}
    if(identity.current!==account||generation.current!==epoch)return;
    if(plans){invalidatePlanReads();setPlanRevision(r=>r+1);}
    if(batch.domains.includes('memory'))setMemoryRevision(r=>r+1);
@@ -36,7 +41,10 @@ export function useSocialState(userId?:number){
   if(!userId){snapshot.current=empty;setData(empty);return;}
   let active=true,stream:EventSource|undefined,retry=0,reconnect:number|undefined,timer:number|undefined,queued:SocialChange|undefined;
   const update=(change:SocialChange=fullSocialChange())=>{if(!active)return;queued=queued?mergeSocialChanges(queued,change):change;window.clearTimeout(timer);timer=window.setTimeout(()=>{const batch=queued;queued=undefined;void refresh(batch);},100);};
-  const connect=()=>{if(!active)return;stream=new EventSource('/api/social/events',{withCredentials:true});stream.onopen=()=>{retry=0;setConnected(true);};stream.addEventListener('change',event=>{try{update(normalizeSocialChange(JSON.parse((event as MessageEvent).data)));}catch{update();}});stream.onerror=()=>{stream?.close();setConnected(false);reconnect=window.setTimeout(connect,Math.min(30000,1000*2**retry++));};};
+  const connect=()=>{if(!active)return;
+   // App 本地优先模式：跨源 SSE 不可靠，连接状态由 api.social() 拉取结果驱动（15s 轮询兜底）
+   if(localModeEnabled())return;
+   stream=new EventSource(socialViaServer()?serverBaseUrl()+'/api/social/events':'/api/social/events',{withCredentials:true});stream.onopen=()=>{retry=0;setConnected(true);};stream.addEventListener('change',event=>{try{update(normalizeSocialChange(JSON.parse((event as MessageEvent).data)));}catch{update();}});stream.onerror=()=>{stream?.close();setConnected(false);reconnect=window.setTimeout(connect,Math.min(30000,1000*2**retry++));};};
   void refresh(fullSocialChange());connect();
   const poll=window.setInterval(()=>{if(document.visibilityState==='visible'&&stream?.readyState!==EventSource.OPEN)update();},15000);
   const visible=()=>{if(document.visibilityState==='visible')update(stream?.readyState!==EventSource.OPEN?fullSocialChange():{domains:['memory']});};document.addEventListener('visibilitychange',visible);window.addEventListener('online',visible);
@@ -81,9 +89,11 @@ export function MainNavigation({page,onPage,onCreate,trigger,hasDraft}:{page:Mai
 export {SharedWindowManager as SharedWindowDialog} from './SharedWindowManager';
 export {Communications} from './Organizations';
 
-export function MyAccount({username,theme,onTheme,onLogout,onDemo,onReceipts}:{username:string;theme:string;onTheme:()=>void;onLogout:()=>void;onDemo:(code:string)=>Promise<void>;onReceipts?:()=>void}){
+export function MyAccount({username,theme,onTheme,onLogout,onDemo,onReceipts,onOpenVaultDay}:{username:string;theme:string;onTheme:()=>void;onLogout:()=>void;onDemo:(code:string)=>Promise<void>;onReceipts?:()=>void;onOpenVaultDay?:(date:string)=>void}){
  const {data}=useSocial(),[copied,setCopied]=useState(false),[error,setError]=useState(''),[accounts,setAccounts]=useState<SocialPerson[]>([]),[busy,setBusy]=useState(false);
+ // 本地优先模式下：登录云端则展示登录账号，否则展示单机身份
+ const cloudUser=syncUser(),displayName=cloudUser?.username||username;
  useEffect(()=>{void api.demoAccounts().then(r=>{if(Array.isArray(r.accounts))setAccounts(r.accounts);}).catch(()=>{});},[]);
  const copy=async()=>{try{await navigator.clipboard.writeText(data.profile.code);setCopied(true);}catch{setError('复制失败，可选中好友码手动复制');}};
- return <section className="social-workspace" aria-label="我的"><header className="social-heading"><h1>我的</h1></header><div className="social-body"><div className="account-identity"><span className="social-avatar">{username.slice(0,1)}</span><div><h2>{username}</h2><small>云端账号</small></div></div><section className="account-section"><h2>我的好友码</h2><p>发送给朋友，对方申请并经你同意后成为好友。</p><div className="friend-code"><input aria-label="我的好友码" readOnly value={data.profile.code||'正在读取…'} onFocus={e=>e.target.select()}/><button className="quiet-button" disabled={!data.profile.code} onClick={()=>void copy()}>{copied?<Check size={18}/>:<Copy size={18}/>} {copied?'已复制':'复制'}</button></div></section><section className="account-section"><h2>小票夹</h2><p>日记记录和已完成的日程都会打印成小票，收在这里。</p><button className="account-row" onClick={onReceipts}>打开小票夹 <span>按日期倒序 · 可导出图片</span></button></section><PersonalMemoryManager/><section className="account-section"><h2>偏好与连接</h2><button className="account-row" onClick={onTheme}>主题 <span>{theme==='light'?'浅色':'深色'} · 点击切换</span></button><ObsidianDevices/></section>{accounts.length>0&&<section className="account-section"><h2>本地演示身份</h2><p>仅隔离演示可用，用不同身份验证申请、共享与同步。</p><GlassSelect label="演示身份" value={data.profile.code} disabled={busy} options={accounts.map(a=>({value:a.code,label:a.name}))} onChange={code=>{setBusy(true);void onDemo(code).catch(e=>setError(e instanceof Error?e.message:'切换失败')).finally(()=>setBusy(false));}}/></section>}{error&&<p role="alert">{error}</p>}<button className="quiet-button account-logout" onClick={onLogout}><LockKeyhole size={18}/>退出登录</button></div></section>;
+ return <section className="social-workspace" aria-label="我的"><header className="social-heading"><h1>我的</h1></header><div className="social-body"><div className="account-hero"><span className="social-avatar">{displayName.slice(0,1)}</span><div className="account-hero-copy"><h2>{displayName}</h2><span className="hero-tag">{cloudUser?'云端账号 · 已同步':'单机账号 · 数据在本机'}</span></div></div><section className="account-section"><h2>我的好友码</h2><p>发送给朋友，对方申请并经你同意后成为好友。</p><div className="friend-code"><input aria-label="我的好友码" readOnly value={data.profile.code||'正在读取…'} onFocus={e=>e.target.select()}/><button className="quiet-button" disabled={!data.profile.code} onClick={()=>void copy()}>{copied?<Check size={18}/>:<Copy size={18}/>} {copied?'已复制':'复制'}</button></div></section><section className="account-section"><h2>小票夹</h2><p>当月日程小票总览：点击任意一天即可查看当天小票，四象限颜色标记当天的日程。</p><ReceiptOverview onOpenDay={onOpenVaultDay}/><button className="account-row" onClick={onReceipts}>打开小票夹 <span>按日期倒序 · 可导出图片</span></button></section><CloudAccount/><DataBackup/><PersonalMemoryManager/><section className="account-section"><h2>偏好与连接</h2><button className="account-row" onClick={onTheme}>主题 <span>{theme==='light'?'浅色':'深色'} · 点击切换</span></button><ObsidianDevices/></section>{accounts.length>0&&<section className="account-section"><h2>本地演示身份</h2><p>仅隔离演示可用，用不同身份验证申请、共享与同步。</p><GlassSelect label="演示身份" value={data.profile.code} disabled={busy} options={accounts.map(a=>({value:a.code,label:a.name}))} onChange={code=>{setBusy(true);void onDemo(code).catch(e=>setError(e instanceof Error?e.message:'切换失败')).finally(()=>setBusy(false));}}/></section>}{error&&<p role="alert">{error}</p>}<button className="quiet-button account-logout" onClick={onLogout}><LockKeyhole size={18}/>退出登录</button></div></section>;
 }

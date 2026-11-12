@@ -16,3 +16,19 @@ testatt.txt
 
 # Isolated validation databases
 qa/**/*.sqlite*
+
+# Capacitor 安卓构建产物
+apps/mobile/android/app/build/
+apps/mobile/android/.gradle/
+apps/mobile/android/build/
+apps/mobile/android/local.properties
+apps/mobile/android/.trash/
+apps/mobile/android/capacitor-cordova-android-plugins/
+apps/mobile/android/.kotlin/
+apps/mobile/.stale-cordova-plugins/
+
+# 本地工具缓存与临时脚本
+.workbuddy/
+qa-check.sh
+scripts/_tmp-*.mjs
+scripts/deploy-diary.mjs

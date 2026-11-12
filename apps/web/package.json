@@ -9,6 +9,8 @@
     "start": "vite preview --host 127.0.0.1 --port 4173"
   },
   "dependencies": {
+    "@capacitor/core": "^8.6.0",
+    "@capacitor/local-notifications": "^8.3.1",
     "@diary/contracts": "0.1.0",
     "@internationalized/date": "^3.12.4",
     "lucide-react": "^0.544.0",

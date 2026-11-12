@@ -1,0 +1,18 @@
+/* 云端账号卡片：同步状态与登录覆盖层 */
+.cloud-account p { display:flex;align-items:center;gap:5px;flex-wrap:wrap;color:var(--muted);font-size:12px;margin:0 0 10px; }
+.cloud-note { opacity:.85; }
+.cloud-note svg { flex:none; }
+
+.account-row .spin { animation: cloud-spin 1s linear infinite; }
+@keyframes cloud-spin { to { transform: rotate(360deg); } }
+
+.account-row.quiet { color:var(--muted); }
+.account-row.quiet:active { opacity:.7; }
+
+/* 登录覆盖层：App 内直接弹出登录页，不再切换数据模式 */
+.login-overlay {
+  position:fixed; inset:0; z-index:220;
+  background:var(--bg);
+  overflow:auto;
+  -webkit-overflow-scrolling:touch;
+}

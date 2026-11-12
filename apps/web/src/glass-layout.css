@@ -24,7 +24,7 @@ body { background:radial-gradient(ellipse at 0% 8%,color-mix(in srgb,var(--purpl
 .diary-note-dialog p { font-size:12px; color:var(--muted); }
 .event-stack:focus-visible { outline:2px solid var(--purple); outline-offset:-2px; }
 .workspace-footer { display:contents; }
-@media(min-width:900px) { .capture-mobile-close { display:none; } }
+@media(min-width:900px), (min-width:640px) and (min-height:640px) and (max-width:1099px) { .capture-mobile-close { display:none; } }
 
 /* The graph opens as an application-wide canvas, without requiring browser fullscreen. */
 html:has(.main-content[data-workspace="lookup"]),body:has(.main-content[data-workspace="lookup"]) { overflow:hidden; }

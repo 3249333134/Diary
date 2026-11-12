@@ -46,9 +46,17 @@ export async function destroySession(token: string): Promise<void> {
 
 export function setSessionCookie(reply: FastifyReply, token: string) {
   const maxAge = Math.floor(SESSION_TTL_MS / 1000);
+  const forwarded = reply.request.headers["x-forwarded-proto"];
+  const isHttps = String(forwarded || "").split(",")[0].trim() === "https" || reply.request.protocol === "https";
+  // 跨站来源（如 App 的 localhost 壳访问云服务器）必须 SameSite=None 才能带上 Cookie；None 要求 Secure
+  const origin = reply.request.headers.origin;
+  const host = reply.request.headers.host;
+  const crossSite = !!origin && !!host && !String(origin).includes(String(host));
+  const sameSite = crossSite && isHttps ? "SameSite=None" : "SameSite=Lax";
+  const secure = isHttps ? "; Secure" : "";
   reply.header(
     "Set-Cookie",
-    `session=${token}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${maxAge}`
+    `session=${token}; HttpOnly; ${sameSite}; Path=/; Max-Age=${maxAge}${secure}`
   );
 }
 
@@ -70,6 +78,44 @@ declare module "fastify" {
   interface FastifyRequest {
     userId: number | null;
   }
+}
+
+/* ── 登录 / 注册限流：同一来源在窗口内最多尝试 N 次，防止公网爆破 ── */
+const AUTH_WINDOW_MS = 10 * 60 * 1000;
+const AUTH_MAX_ATTEMPTS = 12;
+const authAttempts = new Map<string, { count: number; resetAt: number }>();
+
+export function clientIp(request: FastifyRequest): string {
+  const header = request.headers["x-forwarded-for"];
+  const raw = Array.isArray(header) ? header[0] : header;
+  const first = raw ? String(raw).split(",")[0].trim() : "";
+  return first || request.ip || "unknown";
+}
+
+/** 记一次认证尝试；返回 0 表示放行，否则返回需要等待的秒数 */
+export function authThrottle(request: FastifyRequest): number {
+  const ip = clientIp(request);
+  const now = Date.now();
+  if (authAttempts.size > 5000) {
+    for (const [key, value] of authAttempts) if (value.resetAt <= now) authAttempts.delete(key);
+  }
+  const entry = authAttempts.get(ip);
+  if (!entry || entry.resetAt <= now) {
+    authAttempts.set(ip, { count: 1, resetAt: now + AUTH_WINDOW_MS });
+    return 0;
+  }
+  entry.count += 1;
+  if (entry.count > AUTH_MAX_ATTEMPTS) return Math.max(1, Math.ceil((entry.resetAt - now) / 1000));
+  return 0;
+}
+
+export function authThrottleReset(request: FastifyRequest): void {
+  authAttempts.delete(clientIp(request));
+}
+
+/** 凭据规范化：全角转半角（中文输入法常见误输入）、去首尾空格 */
+export function normalizeCredential(value: unknown): string {
+  return String(value ?? "").normalize("NFKC").trim();
 }
 
 export function registerAuth(server: FastifyInstance) {

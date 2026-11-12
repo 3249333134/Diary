@@ -33,7 +33,7 @@
 .diary-quick-facts>button { display:flex; align-items:center; gap:8px; text-align:left; width:100%; min-height:44px; }
 .diary-quick-facts>button span { flex:1; }
 .diary-quick-facts p,.diary-quick-facts small { color:var(--muted); font-size:12px; }
-@media(min-width:900px) {
+@media(min-width:900px), (min-width:640px) and (min-height:640px) and (max-width:1099px) {
   .app-shell:has(.main-content[data-record-workspace=true]) { height:var(--app-height,100dvh); min-height:0; overflow:hidden; }
   .main-content[data-record-workspace=true] { display:flex; flex-direction:column; height:var(--app-height,100dvh); min-height:0; padding:8px 12px 12px; gap:8px; overflow:hidden; }
   .main-content[data-record-workspace=true]>.diary-workspace { display:flex; flex:1; min-height:0; overflow:hidden; }

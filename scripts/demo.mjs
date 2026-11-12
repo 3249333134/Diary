@@ -28,7 +28,7 @@ if (process.argv.includes('--reset')) {
   } catch (e) { if (e.code !== 'ENOENT') throw e; }
 }
 await mkdir(demo, { recursive: true });
-Object.assign(process.env, { HOST:'127.0.0.1',DIARY_DEMO_DB:path.join(demo,'diary.sqlite'),OBSIDIAN_DIR: path.join(demo, 'vault'), DIARY_DATA_DIR: path.join(demo, 'state'), DIARY_TIMEZONE: 'Asia/Shanghai', AI_API_KEY: 'demo-local-only', AI_MODEL: 'demo', AI_PROXY: '', AI_AUTO_SUMMARY: 'false' });
+Object.assign(process.env, { HOST: process.argv.includes('--lan') ? '0.0.0.0' : '127.0.0.1', DIARY_DEMO_DB:path.join(demo,'diary.sqlite'),OBSIDIAN_DIR: path.join(demo, 'vault'), DIARY_DATA_DIR: path.join(demo, 'state'), DIARY_TIMEZONE: 'Asia/Shanghai', AI_API_KEY: 'demo-local-only', AI_MODEL: 'demo', AI_PROXY: '', AI_AUTO_SUMMARY: 'false' });
 const dateAt = (offset=0) => { const d=new Date(); d.setDate(d.getDate()+offset); return new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit'}).format(d); };
 const shift = (date, days) => {const d=new Date(`${date}T00:00:00Z`);d.setUTCDate(d.getUTCDate()+days);return d.toISOString().slice(0,10);};
 const mock = createServer(async (req,res) => {

@@ -4,7 +4,7 @@ import './calendar-intervals.css';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
 import { visibleWeekHours } from './calendarHours';
-import { HOUR_WIDTH, DEADLINE_WIDTH, LANE_HEIGHT, timelineMarkers, timelineOffset, timelineTime, hiddenHourRanges, offscreenDirection, snapTimelineMinutes } from './calendarTimeline';
+import { HOUR_WIDTH, DEADLINE_WIDTH, NARROW_HOUR_WIDTH, NARROW_DEADLINE_WIDTH, LANE_HEIGHT, timelineMarkers, timelineOffset, timelineTime, hiddenHourRanges, offscreenDirection, snapTimelineMinutes } from './calendarTimeline';
 import type { ActionRow } from './api';
 import { planState, planDueTime, planClock } from './planFilters';
 import { usePlanCategories } from './PlanCategories';
@@ -21,6 +21,7 @@ import {useScrollMemory} from './workspaceState';
 import {useSocial} from './Social';
 import './schedule.css';
 import './schedule-refinements.css';
+import './week-board.css';
 import {SearchDiaryHits} from './GlobalSearch';
 
 type Target=CalendarTarget;
@@ -99,30 +100,34 @@ export function PlanCalendar({view,anchor,rows,busy,onEdit,onMove,onToggle,activ
 
   const times=useMemo(()=>intervalHours(rangeRows,selectedKey),[rangeRows,selectedKey]);
   const hours=useMemo(()=>frozen?.hours||visibleWeekHours(times,showAllHours),[frozen,times,showAllHours]);
-  const markersByDate=useMemo(()=>new Map(days.map(date=>[date,endpointMarkers((rowsByDate.get(date)||[]).filter(row=>rowSpan(row)||planDueTime(row.task)),date,hours,selectedKey)])),[days,rowsByDate,hours,selectedKey]);
+  const [narrow,setNarrow]=useState(()=>window.innerWidth<720);
+  useEffect(()=>{const onResize=()=>setNarrow(window.innerWidth<720);window.addEventListener('resize',onResize);return()=>window.removeEventListener('resize',onResize);},[]);
+  const hourWidth=narrow?NARROW_HOUR_WIDTH:HOUR_WIDTH,cardWidth=narrow?NARROW_DEADLINE_WIDTH:DEADLINE_WIDTH;
+  const hourWidthRef=useRef(hourWidth);hourWidthRef.current=hourWidth;
+  const markersByDate=useMemo(()=>new Map(days.map(date=>[date,endpointMarkers((rowsByDate.get(date)||[]).filter(row=>rowSpan(row)||planDueTime(row.task)),date,hours,selectedKey,hourWidth,cardWidth)])),[days,rowsByDate,hours,selectedKey,hourWidth,cardWidth]);
   const markersFor=(date:string)=>markersByDate.get(date)||new Map<string,{anchor:number;lane:number}>();
   useLayoutEffect(()=>{if(drag||!pending.length)return;setFrozen(old=>{if(!old)return old;const heights={...old.heights};let changed=false;for(const date of days){const needed=contentHeight(date);if(needed>(heights[date]||0)){heights[date]=needed;changed=true;}}return changed?{...old,heights}:old;});},[pending,!!drag,selectedKey]);
   const allDay=!!frozen?.allDay||days.some(date=>diaryRows(date).length>0)||rangeRows.some(row=>!rowSpan(row)&&!planDueTime(row.task));
-  const contentHeight=(date:string)=>Math.max(84,...[...markersFor(date).values()].map(marker=>(marker.lane+1)*LANE_HEIGHT+8),(rowsByDate.get(date)||[]).filter(row=>!rowSpan(row)&&!planDueTime(row.task)).length*LANE_HEIGHT+diaryRows(date).length*LANE_HEIGHT+8);
+  const contentHeight=(date:string)=>Math.max(48,...[...markersFor(date).values()].map(marker=>(marker.lane+1)*LANE_HEIGHT+8),(rowsByDate.get(date)||[]).filter(row=>!rowSpan(row)&&!planDueTime(row.task)).length*LANE_HEIGHT+diaryRows(date).length*LANE_HEIGHT+8);
   const rowHeight=(date:string)=>frozen?.heights[date]||contentHeight(date);
   const rowLayouts=useMemo(()=>{let top=44;return new Map(days.map(date=>{const height=rowHeight(date)+1,result={top,height};top+=height;return[date,result];}));},[days,markersByDate,frozen,diaryByDate]);
-  useLayoutEffect(()=>{const focus=selectedFocus.current,box=scroll.current;if(!focus||focus.key!==selectedKey||!box)return;selectedFocus.current=undefined;const date=focus.date<days[0]?days[0]:focus.date>days.at(-1)!?days.at(-1)!:focus.date;box.scrollLeft=Math.max(0,(allDay?164:0)+timelineOffset(focus.time,hours)-16);box.scrollTop=Math.max(0,(rowLayouts.get(date)?.top||44)-44);viewportFrame.schedule();},[selectedKey,hours,rowLayouts,selectionRevision]);
+  useLayoutEffect(()=>{const focus=selectedFocus.current,box=scroll.current;if(!focus||focus.key!==selectedKey||!box)return;selectedFocus.current=undefined;const date=focus.date<days[0]?days[0]:focus.date>days.at(-1)!?days.at(-1)!:focus.date;box.scrollLeft=Math.max(0,(allDay?164:0)+timelineOffset(focus.time,hours,hourWidthRef.current)-16);box.scrollTop=Math.max(0,(rowLayouts.get(date)?.top||44)-44);viewportFrame.schedule();},[selectedKey,hours,rowLayouts,selectionRevision]);
   useLayoutEffect(()=>{
     if(!search?.query||!search.navigation?.locate||drag||pending.length)return;const box=scroll.current;if(!box)return;
     const dates=view==='month'?monthDays:days,choices=rangeRows.flatMap(row=>{const span=rowSpan(row),start=span?.start.slice(0,10),end=row.task.dueDate||row.task.plannedDate,points=[...(start&&dates.includes(start)?[{date:start,time:span!.start.slice(11)}]:[]),...(end&&dates.includes(end)?[{date:end,time:planDueTime(row.task)||'00:00'}]:[])];return points.map(point=>({...point,row}));}).sort((a,b)=>Math.abs(Date.parse(a.date)-Date.parse(planClock().date))-Math.abs(Date.parse(b.date)-Date.parse(planClock().date))||a.time.localeCompare(b.time));
     const locateUnarranged=()=>{const details=box.querySelector<HTMLDetailsElement>('.calendar-unarranged');if(details){details.open=true;details.scrollIntoView({block:'nearest'});}};
     const diaryDate=dates.find(date=>diaryRows(date).length);const choice=choices[0];if(view==='month'){const date=choice?.date||dates.find(date=>(rowsByDate.get(date)||[]).length)||diaryDate;if(date){onMonthDate(date);requestAnimationFrame(()=>box.querySelector('.calendar-day-agenda')?.scrollIntoView({block:'nearest'}));}else locateUnarranged();return;}
-    if(choice){setExpanded(undefined);requestAnimationFrame(()=>{box.scrollLeft=!rowSpan(choice.row)&&!planDueTime(choice.row.task)?0:Math.max(0,(allDay?164:0)+timelineOffset(choice.time,hours)-12);box.scrollTop=Math.max(0,(rowLayouts.get(choice.date)?.top||44)-44);viewportFrame.schedule();});}
+    if(choice){setExpanded(undefined);requestAnimationFrame(()=>{box.scrollLeft=!rowSpan(choice.row)&&!planDueTime(choice.row.task)?0:Math.max(0,(allDay?164:0)+timelineOffset(choice.time,hours,hourWidthRef.current)-12);box.scrollTop=Math.max(0,(rowLayouts.get(choice.date)?.top||44)-44);viewportFrame.schedule();});}
     else{const date=dates.find(date=>(rowsByDate.get(date)||[]).length)||diaryDate;if(date){setExpanded(undefined);requestAnimationFrame(()=>{box.scrollLeft=0;box.scrollTop=Math.max(0,(rowLayouts.get(date)?.top||44)-44);viewportFrame.schedule();});}else locateUnarranged();}
   },[search?.navigation?.id]);
-  const axisWidth=Math.max(hours.length*HOUR_WIDTH,...[...markersByDate.values()].flatMap(markers=>[...markers.values()].map(marker=>marker.anchor+Math.max(DEADLINE_WIDTH,marker.width)+24)));
+  const axisWidth=Math.max(hours.length*hourWidth,...[...markersByDate.values()].flatMap(markers=>[...markers.values()].map(marker=>marker.anchor+Math.max(cardWidth,marker.width)+24)));
   const freeze=(row:ActionRow,allHours=false)=>setFrozen(old=>old||{hours:allHours?ALL_HOURS:hours.length?hours:planDueTime(row.task)?[Number(planDueTime(row.task)!.slice(0,2))]:[],heights:Object.fromEntries(days.map(date=>[date,contentHeight(date)])),allDay:allDay||!rowSpan(row)&&!planDueTime(row.task)});
   /** 拖动时切换为完整时间线，横向滚动补偿让卡片仍停在手指下方 */
   const anchorShift=useRef<number|null>(null);
   useEffect(()=>{if(anchorShift.current===null)return;const box=scroll.current;if(box)box.scrollLeft+=anchorShift.current;anchorShift.current=null;},[frozen]);
   useEffect(()=>{const box=scroll.current;if(!box)return;const observer=new ResizeObserver(()=>setViewportWidth(box.clientWidth));observer.observe(box);return()=>observer.disconnect();},[]);
   const refreshOffscreen=()=>{const box=scroll.current;if(!box||!active||view==='month')return;const next:Record<string,{left:number;right:number}>={},left=box.scrollLeft,right=left+box.clientWidth-measuredViewport.current.dateWidth-(allDay?164:0);
-   for(const date of days){const leftKeys=new Set<string>(),rightKeys=new Set<string>();for(const marker of markersByDate.get(date)?.values()||[]){const direction=offscreenDirection(marker.anchor,marker.anchor+Math.max(DEADLINE_WIDTH,marker.width),left,right);if(direction)(direction==='left'?leftKeys:rightKeys).add(calendarRowKey(marker.row));}const counts={left:leftKeys.size,right:rightKeys.size};if(counts.left||counts.right)next[date]=counts;}
+   for(const date of days){const leftKeys=new Set<string>(),rightKeys=new Set<string>();for(const marker of markersByDate.get(date)?.values()||[]){const direction=offscreenDirection(marker.anchor,marker.anchor+Math.max(cardWidth,marker.width),left,right);if(direction)(direction==='left'?leftKeys:rightKeys).add(calendarRowKey(marker.row));}const counts={left:leftKeys.size,right:rightKeys.size};if(counts.left||counts.right)next[date]=counts;}
    setOffscreen(old=>JSON.stringify(old)===JSON.stringify(next)?old:next);
   };
   useEffect(()=>{refreshOffscreen();},[active,view,viewportWidth,markersByDate,allDay]);
@@ -130,8 +135,10 @@ export function PlanCalendar({view,anchor,rows,busy,onEdit,onMove,onToggle,activ
   const pan=useRef<CanvasPan|undefined>(undefined);
   const suppressGestureClick=useRef(false);
   const [panning,setPanning]=useState(false);
+  // 月视图左右分栏：桌面宽度，或折叠屏展开（内容 ≥400 且视口高度 ≥620 的近方形视口）
+  const monthSplit=viewportWidth>=900||!!(viewportWidth>=400&&window.innerHeight>=620&&window.innerWidth>=640);
   const gestureScrollBox=(g:Gesture)=>{
-    const box=scroll.current;if(!box||view!=='month'||viewportWidth<900)return box;
+    const box=scroll.current;if(!box||view!=='month'||!monthSplit)return box;
     return document.elementFromPoint(g.x,g.y)?.closest<HTMLElement>('[data-month-scroll]')||g.el.closest<HTMLElement>('[data-month-scroll]')||box;
   };
   const panFrame=useFrameTask(()=>{
@@ -198,7 +205,7 @@ export function PlanCalendar({view,anchor,rows,busy,onEdit,onMove,onToggle,activ
   /** 拖动时展开为完整 24 小时刻度，并补偿横向滚动让卡片停在手指下方 */
   const freezeFull=(row:ActionRow,edge:'start'|'end'='end')=>{
     const time=edge==='start'?rowSpan(row)?.start.slice(11):planDueTime(row.task)||rowSpan(row)?.end.slice(11);
-    if(time)anchorShift.current=minutesOf(time)/60*HOUR_WIDTH-timelineOffset(time,hoursRef.current);
+    if(time)anchorShift.current=minutesOf(time)/60*hourWidthRef.current-timelineOffset(time,hoursRef.current,hourWidthRef.current);
     freeze(row,true);
   };
   const publishDrag=(g:Gesture)=>setDrag(old=>old?.row===g.row&&old.target?.date===g.target?.date&&old.target?.time===g.target?.time?old:{row:g.row,target:g.target});
@@ -215,7 +222,7 @@ export function PlanCalendar({view,anchor,rows,busy,onEdit,onMove,onToggle,activ
     return()=>cancelAnimationFrame(frame);
   },[pending]);
   useEffect(()=>{
-    if(view==='month'){initialScroll.current='';return;}
+    if(view==='month'||view==='week'){initialScroll.current='';return;}
     // 等日程数据到位再定位，避免空列表时把初始位置记成“已处理”
     if(search?.query||!active||!rows.length)return;
     const key=range.from+showAllHours+navigationRevision;
@@ -223,7 +230,7 @@ export function PlanCalendar({view,anchor,rows,busy,onEdit,onMove,onToggle,activ
     initialScroll.current=key;
     const frame=requestAnimationFrame(()=>{
       const box=scroll.current;if(!box)return;
-      box.scrollLeft=showAllHours?Math.max(0,(times.filter(Boolean).length?Math.min(...times.filter(Boolean).map(t=>Number(t.slice(0,2)))):9)-1)*HOUR_WIDTH:0;
+      box.scrollLeft=showAllHours?Math.max(0,(times.filter(Boolean).length?Math.min(...times.filter(Boolean).map(t=>Number(t.slice(0,2)))):9)-1)*hourWidthRef.current:0;
       // 双周/周视图打开时把今天居中显示
       const row=view==='fortnight'||view==='week'?box.querySelector<HTMLElement>(`.calendar-timeline-row[data-date="${planClock().date}"]`):null;
       if(!row){const layout=rowLayouts.get(planClock().date);box.scrollTop=layout?Math.max(0,layout.top-(box.clientHeight-layout.height)/2):0;viewportFrame.schedule();return;}
@@ -263,7 +270,7 @@ export function PlanCalendar({view,anchor,rows,busy,onEdit,onMove,onToggle,activ
   },[!!drag]);
   /** immediate：端点抓手按下即进入拖动，避免和点击编辑抢手势 */
   const begin=(e:PointerEvent<HTMLElement>,row:ActionRow,edge:'start'|'end'='end',immediate=false)=>{
-    if((view==='month'||expanded)&&!(e.target as HTMLElement).closest('.calendar-chip-drag'))return;
+    if((view==='month'||view==='week'||expanded)&&!(e.target as HTMLElement).closest('.calendar-chip-drag'))return;
     if(gesture.current)end(!!pending.length);
     if(blocked||saving.current||!active||row.readOnly)return;
     if(row.task.done||row.task.status==='done'||row.task.status==='cancelled'||row.task.deletedAt)return;
@@ -309,7 +316,7 @@ export function PlanCalendar({view,anchor,rows,busy,onEdit,onMove,onToggle,activ
       g.x=e.clientX;g.y=e.clientY;pointerFrame.schedule();return;
     }
     e.preventDefault();g.x=e.clientX;g.y=e.clientY;
-    if(g.mode==='scrub')g.minutes=snapTimelineMinutes(g.startMinutes+(g.x-g.startX)/HOUR_WIDTH*60);
+    if(g.mode==='scrub')g.minutes=snapTimelineMinutes(g.startMinutes+(g.x-g.startX)/hourWidthRef.current*60);
     pointerFrame.schedule();
   };
   const updateTarget=()=>{
@@ -318,7 +325,7 @@ export function PlanCalendar({view,anchor,rows,busy,onEdit,onMove,onToggle,activ
     const el=document.elementFromPoint(g.x,g.y)?.closest<HTMLElement>('[data-calendar-date]');
     if(!el||!scroll.current?.contains(el)){g.target=undefined;publishDrag(g);return;}
     let time=(g.edge==='start'?rowSpan(g.row)?.start.slice(11):planDueTime(g.row.task))||'';
-    if(view!=='month'&&el.dataset.timed==='true'){const rect=el.getBoundingClientRect();time=timelineTime(g.x-rect.left-g.timeOffset,hoursRef.current);}
+    if(view!=='month'&&el.dataset.timed==='true'){const rect=el.getBoundingClientRect();time=timelineTime(g.x-rect.left-g.timeOffset,hoursRef.current,hourWidthRef.current);}
     else if(view!=='month')time='';
     g.target={date:el.dataset.calendarDate!,time,edge:g.edge};publishDrag(g);
   };
@@ -367,27 +374,30 @@ export function PlanCalendar({view,anchor,rows,busy,onEdit,onMove,onToggle,activ
     const shownTime=previewing&&drag!.target&&gesture.current?.edge===edge?drag!.target.time:t;
     const done=row.task.done||row.task.status==='done';
     const scheduled=pointDate;const pointLabel=edge==='start'?(span?.startKind==='planned'?'开始':span?.startKind==='created'?'创建':'期次起点'):'截止';
+    const state=planState(row.task),planDueDate=row.task.dueDate||row.task.plannedDate||'',today=planClock().date;
+    const daysLate=state==='overdue'&&planDueDate&&planDueDate<today?Math.round((Date.parse(today)-Date.parse(planDueDate))/86400000):0;
+    const reminder=state==='overdue'?(planDueDate&&planDueDate<today?`已超期${daysLate}天`:'今天已过'):state==='soon'?(planDueDate===today?'今天到期':'明天到期'):'';
     const description=`${row.task.title} · ${scheduled?`${pointLabel} ${scheduled} ${shownTime||'全天'}`:'未安排'} · ${c?.name||'待分类'} · ${urgency(row.task)?.label||'象限待分类'}${span?' · 持续任务 '+span.start.replace('T',' ')+' → '+span.end.replace('T',' '):''}`;
-    return <div key={key+edge} data-endpoint={timed?edge:undefined} data-range-key={timed&&span?key:undefined} data-range-edge={timed?edge:undefined} data-range-open={operationKey===key||selectedKey===key||undefined} data-record-id={row.task.id} data-shared={!!row.windowId||undefined} data-preview-key={key} data-pending={isPending||undefined} data-dragging={previewing||undefined} data-scrubbing={scrubbing||undefined} data-urgency={urgency(row.task)?.id||'unclassified'} className={`calendar-chip ${timed?'calendar-endpoint':''} state-${planState(row.task)}`} style={{...urgencyStyle(row.task),...(timed?{left:scrubbing&&drag!.target?.time?timelineOffset(drag!.target.time,hours):marker?.anchor??timelineOffset(t||'00:00',hours),top:scrubbing?gesture.current?.startTop??(marker?.lane||0)*LANE_HEIGHT+4:(marker?.lane||0)*LANE_HEIGHT+4,width:DEADLINE_WIDTH}: {})}} onClick={view!=='month'?()=>editRow(rows.find(r=>calendarRowKey(r)===key)||row):undefined} onPointerDown={e=>begin(e,row,edge)} onPointerMove={move} onPointerUp={release} onPointerCancel={()=>end(!!pending.length)}>
+    return <div key={key+edge} data-endpoint={timed?edge:undefined} data-range-key={timed&&span?key:undefined} data-range-edge={timed?edge:undefined} data-range-open={operationKey===key||selectedKey===key||undefined} data-record-id={row.task.id} data-shared={!!row.windowId||undefined} data-preview-key={key} data-pending={isPending||undefined} data-dragging={previewing||undefined} data-scrubbing={scrubbing||undefined} data-urgency={urgency(row.task)?.id||'unclassified'} className={`calendar-chip ${timed?'calendar-endpoint':''} state-${state}`} style={{...urgencyStyle(row.task),...(timed?{left:scrubbing&&drag!.target?.time?timelineOffset(drag!.target.time,hours,hourWidth):marker?.anchor??timelineOffset(t||'00:00',hours,hourWidth),top:scrubbing?gesture.current?.startTop??(marker?.lane||0)*LANE_HEIGHT+4:(marker?.lane||0)*LANE_HEIGHT+4,width:cardWidth}: {})}} onClick={view!=='month'?()=>editRow(rows.find(r=>calendarRowKey(r)===key)||row):undefined} onPointerDown={e=>begin(e,row,edge)} onPointerMove={move} onPointerUp={release} onPointerCancel={()=>end(!!pending.length)}>
       {edge==='end'&&<label className="calendar-chip-check" data-done={done||undefined} onPointerDown={e=>e.stopPropagation()} onClick={e=>e.stopPropagation()}>
         <input type="checkbox" checked={done} disabled={blocked||row.readOnly||row.task.status==='cancelled'||!!row.task.deletedAt} aria-label={`完成：${row.task.title}`} onChange={()=>onToggle(row)}/>
       </label>}
       {timed&&<button type="button" className="endpoint-grip" aria-label={`拖动调整${edge==='start'?'开始':'截止'}时间：${row.task.title}`} title={edge==='start'?'拖动调整开始时间':'拖动调整截止时间'} disabled={blocked||row.readOnly||done||row.task.status==='cancelled'||!!row.task.deletedAt} onPointerDown={e=>{e.stopPropagation();begin(e,row,edge,true);}} onClick={e=>e.stopPropagation()}><span/></button>}
-      <button type="button" className="calendar-chip-copy" aria-label={description} disabled={blocked} onClick={e=>{e.stopPropagation();if(view==='month'){cancel();editRow(rows.find(r=>calendarRowKey(r)===key)||row);}else editRow(rows.find(r=>calendarRowKey(r)===key)||row);}}>{row.windowId?<small className="calendar-shared-meta"><SharedPlanBadge name={row.windowName} compact={view!=='month'}/><span className="calendar-deadline-text">{scheduled?pointLabel+' '+((view==='month'||expanded)&&scheduled!==(expanded||agendaDate)?scheduled?.slice(5)+' ':'')+(shownTime||'全天'):'未安排'}</span><span className="calendar-meta-overflow">{view!=='month'?row.windowName:''}{row.task.seriesId||row.task.recurrenceAnchor?' · 重复':''}{isPending?' · 待确认':''}</span></small>:<small>{scheduled?pointLabel+' '+((view==='month'||expanded)&&scheduled!==(expanded||agendaDate)?scheduled?.slice(5)+' ':'')+(shownTime||'全天'):'未安排'} · {c?.name||'待分类'}{row.task.seriesId||row.task.recurrenceAnchor?' · 重复':''}{row.task.checkinEnabled!==false&&(row.task.checkinEnabled===true||row.task.checkins)?` · 打卡${row.task.checkins||0}次`:''}{isPending?' · 待确认':''}</small>}<strong>{span&&<span className="plan-duration-badge">持续</span>}{row.task.title}</strong>{(edge==='end'||!timed)&&planState(row.task)!=='neutral'&&<span className={'calendar-state-badge badge-'+planState(row.task)}>{({done:'已完成',overdue:'已超期',soon:'即将到期',neutral:''})[planState(row.task)]}</span>}{row.task.status==='cancelled'&&<span className="calendar-state-badge">已取消</span>}</button>
-      {(view==='month'||!!expanded)&&<button type="button" className="calendar-chip-drag" disabled={blocked||row.readOnly||done||row.task.status==='cancelled'||!!row.task.deletedAt} aria-label={`拖动改期：${row.task.title}`} title="拖动到日期改期；键盘可按 Enter 打开编辑" onClick={e=>{if(e.detail===0)editRow(rows.find(r=>calendarRowKey(r)===key)||row);}}><GripVertical size={18}/></button>}
+      <button type="button" className="calendar-chip-copy" aria-label={description} disabled={blocked} onClick={e=>{e.stopPropagation();if(view==='month'){cancel();editRow(rows.find(r=>calendarRowKey(r)===key)||row);}else editRow(rows.find(r=>calendarRowKey(r)===key)||row);}}><strong className="calendar-chip-title">{row.task.title}</strong><span className="calendar-chip-meta">{!!span&&<span className="plan-duration-badge">持续</span>}{row.windowId&&<SharedPlanBadge name={row.windowName} compact={view!=='month'}/>}<small>{scheduled?(timed&&edge==='start'?'':reminder||pointLabel+' '+((view==='month'||expanded)&&scheduled!==(expanded||agendaDate)?scheduled?.slice(5):'')):'未安排'}{!row.windowId?' · '+(c?.name||'待分类'):''}{view!=='month'&&row.windowId?' · '+row.windowName:''}{view==='month'&&(row.task.seriesId||row.task.recurrenceAnchor)?' · 重复':''}{view==='month'&&row.task.checkinEnabled!==false&&(row.task.checkinEnabled===true||row.task.checkins)?` · 打卡${row.task.checkins||0}次`:''}{isPending?' · 待确认':''}</small>{(edge==='end'||!timed)&&state!=='neutral'&&<span className={'calendar-state-badge badge-'+state}>{({done:'已完成',overdue:'已超期',soon:'即将到期',neutral:''})[state]}</span>}{row.task.status==='cancelled'&&<span className="calendar-state-badge">已取消</span>}</span></button>
+      {(view==='month'||view==='week'||!!expanded)&&<button type="button" className="calendar-chip-drag" disabled={blocked||row.readOnly||done||row.task.status==='cancelled'||!!row.task.deletedAt} aria-label={`拖动改期：${row.task.title}`} title="拖动到日期改期；键盘可按 Enter 打开编辑" onClick={e=>{if(e.detail===0)editRow(rows.find(r=>calendarRowKey(r)===key)||row);}}><GripVertical size={18}/></button>}
     </div>;
   };
   const continuous=(row:ActionRow,date:string)=>{
    const span=rowSpan(row)!,marker=markersByDate.get(date)?.get(calendarRowKey(row)+':span');if(!marker)return null;
    const key=calendarRowKey(row),starts=span.start.slice(0,10)===date,ends=span.end.slice(0,10)===date,done=row.task.done||row.task.status==='done';
-   const execution=span.startKind!=='planned'&&row.task.startDate===date&&row.task.startTime?timelineOffset(row.task.startTime,hours)-marker.anchor:undefined;
-   const actual=localMinute(row.task.completedAt||''),completion=actual.slice(0,10)===date?timelineOffset(actual.slice(11),hours)-marker.anchor:undefined;
+   const execution=span.startKind!=='planned'&&row.task.startDate===date&&row.task.startTime?timelineOffset(row.task.startTime,hours,hourWidth)-marker.anchor:undefined;
+   const actual=localMinute(row.task.completedAt||''),completion=actual.slice(0,10)===date?timelineOffset(actual.slice(11),hours,hourWidth)-marker.anchor:undefined;
    const label=`${row.task.title} · ${span.startKind==='planned'?'原定开始':span.startKind==='created'?'创建':'期次开始'} ${span.start.replace('T',' ')} → 截止 ${span.end.replace('T',' ')}${row.task.startDate?' · 执行开始 '+row.task.startDate+' '+(row.task.startTime||''):''}`;
-   return <div key={key} className={`calendar-chip calendar-continuous state-${planState(row.task)}`} data-range-key={key} data-range-edge={starts?'start':'end'} data-record-id={row.task.id} data-shared={!!row.windowId||undefined} data-preview-key={key} data-pending={pendingKeys.has(key)||undefined} data-dragging={drag?.row.task.id===row.task.id||undefined} data-continues-before={!starts||undefined} data-continues-after={!ends||undefined} style={{...urgencyStyle(row.task),left:marker.anchor,top:marker.lane*LANE_HEIGHT+4,width:Math.max(DEADLINE_WIDTH,marker.width),'--span-width':`${marker.width}px`} as CSSProperties} onPointerDown={e=>{const target=e.target as HTMLElement;if(target.closest('.lifecycle-start,.lifecycle-deadline,.endpoint-grip,.calendar-chip-check'))return;begin(e,row,'end');}} onPointerMove={move} onPointerUp={release} onPointerCancel={()=>end(!!pending.length)}>
+   return <div key={key} className={`calendar-chip calendar-continuous state-${planState(row.task)}`} data-range-key={key} data-range-edge={starts?'start':'end'} data-record-id={row.task.id} data-shared={!!row.windowId||undefined} data-preview-key={key} data-pending={pendingKeys.has(key)||undefined} data-dragging={drag?.row.task.id===row.task.id||undefined} data-continues-before={!starts||undefined} data-continues-after={!ends||undefined} style={{...urgencyStyle(row.task),left:marker.anchor,top:marker.lane*LANE_HEIGHT+4,width:Math.max(cardWidth,marker.width),'--span-width':`${marker.width}px`} as CSSProperties} onPointerDown={e=>{const target=e.target as HTMLElement;if(target.closest('.lifecycle-start,.lifecycle-deadline,.endpoint-grip,.calendar-chip-check'))return;begin(e,row,'end');}} onPointerMove={move} onPointerUp={release} onPointerCancel={()=>end(!!pending.length)}>
     <span className="lifecycle-track" aria-hidden="true"/>{!starts&&<span className="lifecycle-before" aria-hidden="true">‹</span>}{!ends&&<span className="lifecycle-after" style={{left:marker.width-14}} aria-hidden="true">›</span>}
-    {hiddenHourRanges(hours).filter(gap=>gap.index*HOUR_WIDTH>marker.anchor&&gap.index*HOUR_WIDTH<marker.anchor+marker.width).map(gap=><i className="lifecycle-break" key={gap.index} style={{left:gap.index*HOUR_WIDTH-marker.anchor}} title="中间时段已压缩"/>)}
+    {hiddenHourRanges(hours).filter(gap=>gap.index*hourWidth>marker.anchor&&gap.index*hourWidth<marker.anchor+marker.width).map(gap=><i className="lifecycle-break" key={gap.index} style={{left:gap.index*hourWidth-marker.anchor}} title="中间时段已压缩"/>)}
     <label className="calendar-chip-check" style={starts?{marginLeft:44}:undefined} onPointerDown={e=>e.stopPropagation()}><input type="checkbox" checked={done} disabled={blocked||row.readOnly||row.task.status==='cancelled'||!!row.task.deletedAt} aria-label={`完成：${row.task.title}`} onChange={()=>onToggle(row)}/></label>
-    <button type="button" className="calendar-chip-copy" aria-label={label} onClick={()=>editRow(rows.find(r=>calendarRowKey(r)===key)||row)}><small>{row.windowId&&<SharedPlanBadge name={row.windowName} compact/>}{starts?(span.startKind==='planned'?'开始 ':span.startKind==='created'?'创建 ':'期次 ')+span.start.slice(11):'持续中'}{ends?' → 截止 '+(planDueTime(row.task)||'全天'):''}</small><strong>{row.task.title}</strong>{planState(row.task)!=='neutral'&&<span className={'calendar-state-badge badge-'+planState(row.task)}>{({done:'已完成',overdue:'已超期',soon:'即将到期',neutral:''})[planState(row.task)]}</span>}</button>
+    <button type="button" className="calendar-chip-copy" aria-label={label} onClick={()=>editRow(rows.find(r=>calendarRowKey(r)===key)||row)}><small>{row.windowId&&<SharedPlanBadge name={row.windowName} compact/>}{starts?(span.startKind==='planned'?'开始':span.startKind==='created'?'创建':'期次'):'持续中'}{ends?' → 截止':''}</small><strong>{row.task.title}</strong>{planState(row.task)!=='neutral'&&<span className={'calendar-state-badge badge-'+planState(row.task)}>{({done:'已完成',overdue:'已超期',soon:'即将到期',neutral:''})[planState(row.task)]}</span>}</button>
     {execution!==undefined&&execution>=0&&execution<=marker.width&&<i className="lifecycle-execution" style={{left:execution}} title={`执行开始 ${row.task.startTime}`} aria-label={`执行开始 ${row.task.startTime}`}/>}
     {completion!==undefined&&completion>=0&&completion<=marker.width&&<i className="lifecycle-completed" style={{left:completion}} title={`实际完成 ${actual}`} aria-label={`实际完成 ${actual}`}>✓</i>}
     {starts&&<button type="button" className="lifecycle-start" style={{left:0}} disabled={blocked||row.readOnly||done||row.task.status==='cancelled'||!!row.task.deletedAt} aria-label={`调整开始：${row.task.title}`} title="拖动修改原定开始；创建时间不变" onPointerDown={e=>begin(e,row,'start',true)} onClick={e=>e.stopPropagation()}><span/></button>}
@@ -396,15 +406,15 @@ export function PlanCalendar({view,anchor,rows,busy,onEdit,onMove,onToggle,activ
   };
   const operationPreview=(date:string)=>{
     if(!operationRow||selectedKey||expanded||view==='month')return null;
-    const marker=intervalPreviewMarker(operationRow,date,hours,markersByDate.get(date)!,operationEdge);if(!marker)return null;
+    const marker=intervalPreviewMarker(operationRow,date,hours,markersByDate.get(date)!,operationEdge,hourWidth);if(!marker)return null;
     return <div className="calendar-interval-preview" aria-hidden="true" data-range-key={operationKey} data-range-edge={operationEdge} data-continues-before={marker.before||undefined} data-continues-after={marker.after||undefined} style={{...urgencyStyle(operationRow.task),left:marker.anchor,top:marker.lane*LANE_HEIGHT+4,width:Math.max(1,marker.width)}}>
       {marker.before&&<span className="lifecycle-before">‹</span>}{marker.after&&<span className="lifecycle-after">›</span>}
-      {hiddenHourRanges(hours).filter(gap=>gap.index*HOUR_WIDTH>marker.anchor&&gap.index*HOUR_WIDTH<marker.anchor+marker.width).map(gap=><i className="lifecycle-break" key={gap.index} style={{left:gap.index*HOUR_WIDTH-marker.anchor}}/>)}
+      {hiddenHourRanges(hours).filter(gap=>gap.index*hourWidth>marker.anchor&&gap.index*hourWidth<marker.anchor+marker.width).map(gap=><i className="lifecycle-break" key={gap.index} style={{left:gap.index*hourWidth-marker.anchor}}/>)}
     </div>;
   };
   const dayRows=(date:string)=>rowsByDate.get(date)||[];
   const unarranged=displayRows.filter(row=>!row.task.dueDate&&!row.task.plannedDate);
-  const renderMonth=()=> <div className="calendar-month-layout" data-month-split={viewportWidth>=900||undefined}>
+  const renderMonth=()=> <div className="calendar-month-layout" data-month-split={monthSplit||undefined}>
     <section className="calendar-month-overview" data-month-scroll aria-label={`${anchor.slice(0,7)} 月历`}>
       <div role="grid" aria-label={`${anchor.slice(0,7)} 选择日期`}>
         <div className="calendar-weekdays" role="row">{['一','二','三','四','五','六','日'].map((d,index)=><div className="calendar-weekday" role="columnheader" data-weekend={index>4||undefined} key={d}>周{d}</div>)}</div>
@@ -435,25 +445,44 @@ export function PlanCalendar({view,anchor,rows,busy,onEdit,onMove,onToggle,activ
     <div className="calendar-timeline-heading">
       <div className="timeline-corner">日期</div>
       {allDay&&<div className="timeline-all-heading">{diarySearch?.items.length?"全天／日记":"全天"}</div>}
-      <div className="timeline-hour-axis" aria-label="日程小时刻度">{hours.map(hour=><span key={hour} style={{left:hours.indexOf(hour)*HOUR_WIDTH}}>{String(hour).padStart(2,'0')}:00</span>)}{hiddenHourRanges(hours).map(gap=><button type="button" key={'gap'+gap.index} className="timeline-hour-gap" style={{left:gap.index*HOUR_WIDTH-44}} aria-label={`已压缩时段：${gap.from} 至 ${gap.to}，打开时段设置`} title={`已隐藏 ${gap.from}—${gap.to}，点击设置显示时段`} aria-haspopup="dialog" onClick={onOpenHoursSettings}>⋯</button>)}{!hours.length&&<span className="timeline-no-hours">暂无定时日程</span>}</div>
+      <div className="timeline-hour-axis" aria-label="日程小时刻度">{hours.map(hour=><span key={hour} style={{left:hours.indexOf(hour)*hourWidth}}>{String(hour).padStart(2,'0')}:00</span>)}{hiddenHourRanges(hours).map(gap=><button type="button" key={'gap'+gap.index} className="timeline-hour-gap" style={{left:gap.index*hourWidth-44}} aria-label={`已压缩时段：${gap.from} 至 ${gap.to}，打开时段设置`} title={`已隐藏 ${gap.from}—${gap.to}，点击设置显示时段`} aria-haspopup="dialog" onClick={onOpenHoursSettings}>⋯</button>)}{!hours.length&&<span className="timeline-no-hours">暂无定时日程</span>}</div>
     </div>
-    {days.map((date,index)=>{const layout=rowLayouts.get(date)!;const inView=layout.top+layout.height>=viewport.top-400&&layout.top<=viewport.top+viewport.height+400;const pinned=drag&&(rowSpan(drag.row)?date>=(rowSpan(drag.row)!.start.slice(0,10))&&date<=rowSpan(drag.row)!.end.slice(0,10):date===drag.row.task.dueDate);if(!inView&&!pinned)return <div className="timeline-row-spacer" key={date} style={{height:layout.height}} aria-hidden="true"/>;return <div className="calendar-timeline-row" data-date={date} data-week-start={view==='fortnight'&&index%7===0&&index>0||undefined} key={date} style={{height:rowHeight(date)}}>
-      <button type="button" className="timeline-date" data-today={date===planClock().date||undefined} data-calendar-date={date} data-drop-active={drag?.target?.date===date&&!drag.target.time||undefined} title={`${date} · 可拖入全天日程`} onClick={()=>showDay(date)} aria-label={`查看 ${date} 的日程`} aria-expanded={expanded===date} aria-describedby={offscreen[date]?`timeline-offscreen-${date}`:undefined}><strong>{date.slice(5)}</strong><small>{date.slice(0,4)} · 周{['日','一','二','三','四','五','六'][new Date(date+'T00:00:00Z').getUTCDay()]}</small><small>{!!offscreen[date]?.left&&<span className="timeline-outside" aria-hidden="true">← </span>}{dayRows(date).length+diaryRows(date).length} 项{dayRows(date).some(row=>{const span=rowSpan(row);return span&&span.start.slice(0,10)<date&&span.end.slice(0,10)>date;})&&<span title="点日期查看持续任务">·持续</span>}{!!offscreen[date]?.right&&<span className="timeline-outside" aria-hidden="true"> →</span>}</small>{offscreen[date]&&<span className="sr-only" id={`timeline-offscreen-${date}`}>{offscreen[date].left?`左侧还有 ${offscreen[date].left} 个时间标记。`:''}{offscreen[date].right?`右侧还有 ${offscreen[date].right} 个时间标记。`:''}点击日期查看当天全部日程。</span>}</button>
+    {days.map((date,index)=>{const layout=rowLayouts.get(date)!;const inView=layout.top+layout.height>=viewport.top-400&&layout.top<=viewport.top+viewport.height+400;const pinned=drag&&(rowSpan(drag.row)?date>=(rowSpan(drag.row)!.start.slice(0,10))&&date<=rowSpan(drag.row)!.end.slice(0,10):date===drag.row.task.dueDate);if(!inView&&!pinned)return <div className="timeline-row-spacer" key={date} style={{height:layout.height}} aria-hidden="true"/>;const dateYear=date.slice(0,4),nowYear=planClock().date.slice(0,4);return <div className="calendar-timeline-row" data-date={date} data-week-start={view==='fortnight'&&index%7===0&&index>0||undefined} key={date} style={{height:rowHeight(date)}}>
+      <button type="button" className="timeline-date" data-today={date===planClock().date||undefined} data-calendar-date={date} data-drop-active={drag?.target?.date===date&&!drag.target.time||undefined} title={`${date} · 可拖入全天日程`} onClick={()=>showDay(date)} aria-label={`查看 ${date} 的日程`} aria-expanded={expanded===date} aria-describedby={offscreen[date]?`timeline-offscreen-${date}`:undefined}><strong>{date.slice(5)}</strong><small>{dateYear!==nowYear?dateYear+' · ':''}周{['日','一','二','三','四','五','六'][new Date(date+'T00:00:00Z').getUTCDay()]}{!!offscreen[date]?.left&&<span className="timeline-outside" aria-hidden="true"> ←</span>}{dayRows(date).length+diaryRows(date).length>0&&<span> · {dayRows(date).length+diaryRows(date).length} 项</span>}{dayRows(date).some(row=>{const span=rowSpan(row);return span&&span.start.slice(0,10)<date&&span.end.slice(0,10)>date;})&&<span title="点日期查看持续任务"> · 持续</span>}{!!offscreen[date]?.right&&<span className="timeline-outside" aria-hidden="true"> →</span>}</small>{offscreen[date]&&<span className="sr-only" id={`timeline-offscreen-${date}`}>{offscreen[date].left?`左侧还有 ${offscreen[date].left} 个时间标记。`:''}{offscreen[date].right?`右侧还有 ${offscreen[date].right} 个时间标记。`:''}点击日期查看当天全部日程。</span>}</button>
       {allDay&&<div className="timeline-all-day" data-calendar-date={date} data-drop-active={drag?.target?.date===date&&!drag.target.time||undefined}>{dayRows(date).filter(row=>!rowSpan(row)&&!planDueTime(row.task)).map(row=>chip(row))}{diaryCards(date)}</div>}
-      <div className="timeline-timed-cell" data-calendar-date={date} data-timed="true" data-drop-active={drag?.target?.date===date&&!!drag.target.time||undefined} style={{backgroundSize:`${HOUR_WIDTH}px 100%`}}><div className="timeline-markers" style={{height:contentHeight(date)}}>{operationPreview(date)}{[...(markersByDate.get(date)?.values()||[])].map(marker=>{
-        if(drag?.row.task.id!==marker.row.task.id&&(marker.anchor+Math.max(DEADLINE_WIDTH,marker.width)<viewport.left-180||marker.anchor>viewport.left+viewportWidth+180))return null;
+      <div className="timeline-timed-cell" data-calendar-date={date} data-timed="true" data-drop-active={drag?.target?.date===date&&!!drag.target.time||undefined} style={{backgroundSize:`${hourWidth}px 100%`}}><div className="timeline-markers" style={{height:contentHeight(date)}}>{operationPreview(date)}{[...(markersByDate.get(date)?.values()||[])].map(marker=>{
+        if(drag?.row.task.id!==marker.row.task.id&&(marker.anchor+Math.max(cardWidth,marker.width)<viewport.left-180||marker.anchor>viewport.left+viewportWidth+180))return null;
         return marker.edge==='span'?continuous(marker.row,date):chip(marker.row,true,marker.edge);
       })}</div></div>
     </div>;})}
     {!!unarranged.length&&<div className="timeline-unarranged-wrap"><details className="calendar-unarranged" style={{width:viewportWidth||'100%'}}><summary>未安排 · {unarranged.length}项</summary><div>{unarranged.map(row=>chip(row))}</div></details></div>}
   </div>;
+  /** 周视图：顶部紧凑周条（周几+日期+象限色点，参考系统日历），下方与双周同一时间轴但只有 7 天、更详细；点周条日期展开当天详情 */
+  const weekSummaries=useMemo(()=>new Map(days.map(date=>[date,monthDaySummary(rowsByDate.get(date)||[])])),[days,rowsByDate]);
+  const renderWeekStrip=()=>{
+    const weekday=['日','一','二','三','四','五','六'];
+    return <div className="calendar-week-strip" role="tablist" aria-label="按日查看本周日程">
+      {days.map(date=>{
+        const summary=weekSummaries.get(date)!,selected=expanded===date;
+        return <button key={date} type="button" role="tab" aria-selected={selected} className="week-strip-day"
+          data-selected={selected||undefined} data-today={date===planClock().date||undefined}
+          aria-label={`${date} 周${weekday[new Date(date+'T00:00:00Z').getUTCDay()]}，${dayRows(date).length} 项日程${diaryRows(date).length?`，${diaryRows(date).length} 条日记`:''}${selected?'，已展开':''}`}
+          onClick={()=>selected?closeDay():showDay(date)}>
+          <small>周{weekday[new Date(date+'T00:00:00Z').getUTCDay()]}</small>
+          <strong>{Number(date.slice(-2))}</strong>
+          <span className="week-strip-dots" aria-hidden="true">{summary.tones.slice(0,3).map((t,i)=><i key={i} style={{background:t.color}}/>)}</span>
+        </button>;
+      })}
+    </div>;
+  };
   return <div className="plan-calendar" data-dragging={!!drag||undefined}>
-    {selected&&view!=='month'&&!expanded&&<div className="calendar-selection-bar" role="region" aria-label="所选日程时间段"><div><strong>{selected.task.title}</strong><small>{rowSpan(selected)?`${rowSpan(selected)!.startKind==='planned'?'开始':rowSpan(selected)!.startKind==='created'?'创建（未设开始）':'期次起点（未设开始）'} ${rowSpan(selected)!.start.replace('T',' ')} → 截止 ${rowSpan(selected)!.end.replace('T',' ')}`:'尚未设置完整开始和截止'}{selected.readOnly?' · 仅查看':''}</small></div><button type="button" className="quiet-button" onClick={()=>editRow(rows.find(row=>calendarRowKey(row)===selectedKey)||selected)}>编辑详情</button><button type="button" className="quiet-button" aria-label="收起时间段" onClick={()=>{pinned.current=false;setSelectedKey(undefined);}}>收起</button></div>}
+    {selected&&view!=='month'&&!expanded&&<div className="calendar-selection-bar" role="region" aria-label="所选日程时间段"><div><strong>{selected.task.title}</strong><small>{rowSpan(selected)?`${rowSpan(selected)!.startKind==='planned'?'开始':rowSpan(selected)!.startKind==='created'?'创建（未设开始）':'期次起点（未设开始）'} ${rowSpan(selected)!.start.replace('T',' ')} → 截止 ${rowSpan(selected)!.end.replace('T',' ')}`:(selected.task.dueDate||selected.task.plannedDate)?`截止 ${(selected.task.dueDate||selected.task.plannedDate)!} ${planDueTime(selected.task)||'全天'}`:'尚未设置开始和截止'}{selected.readOnly?' · 仅查看':''}</small></div><button type="button" className="quiet-button" onClick={()=>editRow(rows.find(row=>calendarRowKey(row)===selectedKey)||selected)}>编辑详情</button><button type="button" className="quiet-button" aria-label="收起时间段" onClick={()=>{pinned.current=false;setSelectedKey(undefined);}}>收起</button></div>}
 
     {drag&&gesture.current?.mode==='drag'&&createPortal(<div ref={ghost} className="calendar-drag-ghost" aria-hidden="true" style={{...urgencyStyle(drag.row.task),width:gesture.current.width,transform:`translate3d(${gesture.current.x-gesture.current.offsetX}px,${gesture.current.y-gesture.current.offsetY}px,0)`}}><strong>{drag.row.task.title}</strong><div className="calendar-ghost-meta">{drag.row.windowId&&<SharedPlanBadge name={drag.row.windowName} compact/>}<small>{gesture.current?.edge==='start'?'开始':'截止'} {drag.target?`${drag.target.date} ${drag.target.time||'全天'}`:'拖动到目标日期'}</small></div></div>,document.body)}
     {drag&&<p className="calendar-feedback" role="status">{gesture.current?.mode==='scrub'?'左右滑动调整':'拖动'}「{drag.row.task.title}」{drag.target?` → ${drag.target.date} ${drag.target.time||'全天'}`:'到目标日期'} · Escape 取消</p>}
 
     {batchMessage&&<p className="calendar-batch-message" role="status">{batchMessage}</p>}
+    {view==='week'&&!expanded&&renderWeekStrip()}
     <div ref={scroll} className="calendar-scroll" data-view={view} data-panning={panning||undefined} onScroll={()=>{if(!gesture.current&&!pending.length)clearHover();viewportFrame.schedule();extendWeeks();}} onPointerOver={enterRange} onPointerOut={leaveRange} onPointerLeave={()=>{if(!gesture.current){clearHover();if(!pending.length&&!focused&&!pinned.current)setSelectedKey(undefined);}}} onFocusCapture={e=>{const target=rangeTarget(e.target);if(target&&(e.target as HTMLElement).matches(':focus-visible'))setFocused({key:target.dataset.rangeKey!,edge:target.dataset.rangeEdge==='end'?'end':'start'});}} onBlurCapture={e=>{if(rangeTarget(e.target)?.dataset.rangeKey!==rangeTarget(e.relatedTarget)?.dataset.rangeKey)setFocused(undefined);}} onPointerDownCapture={()=>{suppressGestureClick.current=false;}} onClickCapture={e=>{if(suppressGestureClick.current&&e.detail>0){suppressGestureClick.current=false;e.preventDefault();e.stopPropagation();}}} onPointerDown={beginPan} onPointerMove={movePan} onPointerUp={releasePan} onPointerCancel={releasePan} onLostPointerCapture={releasePan}>
       {expanded&&view!=='month'&&<section className="calendar-focused-day calendar-day-agenda" hidden={!!drag} aria-label={`${expanded} 当天日程`}><header><h3 ref={dayHeading} tabIndex={-1}>{expanded} · 周{['日','一','二','三','四','五','六'][new Date(expanded+'T00:00:00Z').getUTCDay()]}</h3><small>{dayRows(expanded).length} 项日程{diaryRows(expanded).length?` · ${diaryRows(expanded).length} 条日记`:""}</small><button type="button" onClick={closeDay}>返回{view==='fortnight'?'两周':'周视图'}</button></header>{monthAgendaGroups(dayRows(expanded),expanded).map(group=><section className="month-agenda-group" key={group.time}><h4>{group.time||'全天'}{group.time&&group.time!=='持续中'&&<small>截止</small>}</h4><div>{group.rows.map(row=>chip(row))}</div></section>)}{diaryCards(expanded)}{!dayRows(expanded).length&&!diaryRows(expanded).length&&<p className="calendar-day-agenda-empty">这天暂无日程，可通过底部＋新增。</p>}</section>}
       {view==='month'?renderMonth():<div className="calendar-timeline-shell" hidden={!!expanded&&!drag}>{renderTimeline()}</div>}

@@ -18,7 +18,7 @@
 .calendar-batch-message { flex-shrink:0;max-height:72px;overflow:auto;margin:4px 0 8px;color:var(--text);font-size:12px;overflow-wrap:anywhere; }
 .calendar-heading nav { flex-wrap:wrap; justify-content:flex-end; }
 .calendar-heading .calendar-hours-toggle { font-size:11px; color:var(--purple-ink); background:var(--purple-soft); padding:6px 10px; }
-@media(min-width:900px) {
+@media(min-width:900px), (min-width:640px) and (min-height:640px) and (max-width:1099px) {
   .app-shell:has(.main-content[data-workspace=plan]) { height:100dvh; min-height:0; overflow:hidden; }
   .main-content[data-workspace=plan] { display:flex; flex-direction:column; height:100dvh; min-height:0; padding:0 24px 12px; gap:8px; overflow:hidden; }
   .main-content[data-workspace=plan]>.topbar { position:relative; height:64px; flex:0 0 64px; }
