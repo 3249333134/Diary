@@ -20,5 +20,6 @@ createRoot(document.getElementById("root")!).render(<StrictMode><I18nProvider lo
 import "./unified-ui.css";
 import "./craft.css";
 import "./foldable.css";
+import "./canopy.css";
 import { initFoldableWatch } from "./foldable";
 initFoldableWatch();

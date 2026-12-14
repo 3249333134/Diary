@@ -23,7 +23,7 @@ const conflict = (message: string) => Object.assign(new Error(message), { status
 const updatableFields: (keyof Todo)[] = [
   'title', 'time', 'plannedDate', 'description', 'subtasks', 'priority',
   'dueDate', 'dueTime', 'list', 'tags', 'repeat', 'attachments', 'entities',
-  'category', 'important', 'urgent', 'startDate', 'startTime', 'checkinEnabled',
+  'category', 'important', 'urgent', 'startDate', 'startTime', 'checkinEnabled', 'reminderLead', 'reminderCount',
 ];
 
 export async function listActions(userId: number) {

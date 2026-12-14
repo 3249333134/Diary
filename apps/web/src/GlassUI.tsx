@@ -1,10 +1,13 @@
 import {useCallback,useContext,useEffect,useRef,useState,type ReactNode} from 'react';
 import {ComboBox,ComboBoxStateContext,Input,Button,Popover,ListBox,ListBoxItem,ModalOverlay,Modal,Dialog} from 'react-aria-components';
 import {ChevronDown} from 'lucide-react';
+import {useBackLayer} from './backStack';
 import './glass-ui.css';
 /** React Aria owns placement/focus; the workspace owns dismissal. */
 export function useOverlayControl(){
  const [open,update]=useState(false),trigger=useRef<HTMLButtonElement>(null);
+ // 下拉/滚轮等弹层：返回键先关最上层弹层，而不是整页跳回
+ useBackLayer(open,()=>update(false),true,40);
  const setOpen=useCallback((next:boolean)=>{if(next)document.dispatchEvent(new Event('glass-menu-close'));update(next);},[]);
  useEffect(()=>{
   if(!open)return;
@@ -29,5 +32,7 @@ export function GlassComboBox({label,value,onChange,options,placeholder,onCommit
 }
 function ComboBoxDismiss({open}:{open:boolean}) { const state=useContext(ComboBoxStateContext);useEffect(()=>{if(!open&&state?.isOpen)state.close();},[open,state]);return null; }
 export function GlassDialog({children,label,onClose,busy=false,className='plan-edit-dialog',overlayClassName=''}:{children:ReactNode;label:string;onClose:()=>void;busy?:boolean;className?:string;overlayClassName?:string}){
+ // 对话框也是一层：返回键逐层关闭；忙碌时吞掉返回键，避免误退页面
+ useBackLayer(true,()=>{if(!busy)onClose();},true,30);
  return <ModalOverlay isOpen isDismissable={!busy} isKeyboardDismissDisabled={busy} onOpenChange={open=>{if(!open)onClose();}} className={'glass-modal-overlay '+overlayClassName}><Modal className={'glass-modal '+className}><Dialog aria-label={label} className="plan-dialog-content">{children}</Dialog></Modal></ModalOverlay>;
 }

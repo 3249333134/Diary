@@ -32,6 +32,5 @@ export function CreationFields({draft,onChange,context,onUploading,ai=false}:{dr
  <SharedTagInput label="标签" value={draft.tags} onChange={tags=>onChange({tags})}/>
  {draft.kind!=='plan'?<section className="creation-attachments" data-create-field="attachments"><h3>附件</h3><AttachmentField attachments={draft.attachments} date={draft.date} onChange={attachments=>onChange({attachments})} onUploading={onUploading}/></section>:<PlanAttachments value={draft.planAttachments} onChange={planAttachments=>onChange({planAttachments})}/>}
  </CreationGroup>
- {draft.needsReview&&<label className="creation-review" data-create-field="needsReview"><input type="checkbox" checked={false} onChange={()=>onChange({needsReview:false})}/>我已核对用途和日期：{draft.reviewReason}</label>}
  </>;
 }

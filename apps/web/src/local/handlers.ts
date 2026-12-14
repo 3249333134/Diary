@@ -23,6 +23,7 @@ import {
 } from '@diary/contracts';
 import type { ActionInput, ActionRow } from '../api';
 import { addDays, assertDate, nowClock, todayLocal, weekStart } from './date';
+import { localCaptureTime } from './captureTime';
 import { LocalHttpError, badRequest, conflict, notFound } from './errors';
 import { stableHash } from './hash';
 import { deriveOccurrence, firstOccurrence, isSeries, occurrenceId, syncSeriesCheckins, taskSpan } from './recurrence';
@@ -241,7 +242,7 @@ async function changeAction(input: ActionInput) {
       createdAt: new Date().toISOString(),
     });
   } else if (existing && mode === 'update') {
-    const whitelist = ['title', 'time', 'plannedDate', 'description', 'subtasks', 'priority', 'dueDate', 'dueTime', 'list', 'tags', 'repeat', 'attachments', 'entities', 'category', 'important', 'urgent', 'startDate', 'startTime', 'checkinEnabled'] as const;
+    const whitelist = ['title', 'time', 'plannedDate', 'description', 'subtasks', 'priority', 'dueDate', 'dueTime', 'list', 'tags', 'repeat', 'attachments', 'entities', 'category', 'important', 'urgent', 'startDate', 'startTime', 'checkinEnabled', 'reminderLead', 'reminderCount'] as const;
     for (const key of whitelist) {
       if (key in task) (existing as unknown as Record<string, unknown>)[key] = clone((task as unknown as Record<string, unknown>)[key]);
     }
@@ -633,14 +634,16 @@ export async function handleLocal(path: string, init?: RequestInit): Promise<unk
   if (route === 'capture/parse' && method === 'POST') {
     const input = body as unknown as { text: string; completion?: { date?: string; time?: string } };
     const anchor = /下班后|上班后|起床后|午休后/.test(input.text) && !input.completion;
+    // 离线时用规则识别相对日期与中文时段，不再把「当前时间」误填成截止时间
+    const local = input.completion ? null : localCaptureTime(input.text, todayLocal());
     const draft = captureDraftSchema.parse({
       id: crypto.randomUUID(),
-      kind: anchor ? 'plan' : 'facts',
-      date: anchor ? '' : (input.completion?.date || todayLocal()),
-      time: anchor ? '' : (input.completion?.time || nowClock()),
+      kind: local || anchor ? 'plan' : 'facts',
+      date: local ? local.date : (anchor ? '' : (input.completion?.date || todayLocal())),
+      time: local ? local.time : (anchor ? '' : (input.completion?.time || nowClock())),
       content: input.text,
       needsReview: true,
-      reviewReason: '当前为手动草稿，请选择用途并核对日期和内容。',
+      reviewReason: local ? '离线规则识别，请核对用途和日期。' : '当前为手动草稿，请选择用途并核对日期和内容。',
     });
     return { today: todayLocal(), timezone: 'Asia/Shanghai', mode: 'manual', drafts: [draft], memoryCandidates: [], memoryMatches: {} };
   }

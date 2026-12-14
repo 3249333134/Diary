@@ -2,7 +2,7 @@ import {usePersonalMemory,MemoryCandidates} from './PersonalMemory';
 import {matchPersonalMemory} from '@diary/contracts';
 import {useEffect,useLayoutEffect,useRef,useState,type RefObject} from 'react';
 import {Trash2} from 'lucide-react';
-import {validationMessage,type RecordRef,type FieldIssue} from '@diary/contracts';
+import {validationMessage,type RecordRef,type FieldIssue,type CaptureDraft} from '@diary/contracts';
 import {GlassDialog} from './GlassUI';
 import {GlassSegments} from './GlassSegments';
 import {CreationFields} from './CreationFields';
@@ -19,7 +19,7 @@ import {creationLabels,creationDirty,creationIssues,creationKey,creationStorageK
 import './creation.css';
 
 export type CreationRequest={id:number;kind:CreationKind;date:string;preset?:Partial<CreationDraft>;defaults?:Partial<Record<CreationKind,Partial<CreationDraft>>>};
-export type CreationResult={ref:RecordRef;refreshWarning?:string;createdCount?:number};
+export type CreationResult={ref:RecordRef;refreshWarning?:string;createdCount?:number;hasRemaining?:boolean};
 export function Creation({account,open,request,onClose,trigger,context,onSave,onCreated,onDraftChange,planDisabled,diaryDisabled}:{account:number;open:boolean;request?:CreationRequest;onClose:()=>void;trigger:RefObject<HTMLButtonElement|null>;context:EntityContext;onSave:(draft:CreationDraft)=>Promise<CreationResult>;onCreated:(result:CreationResult)=>void;onDraftChange:(hasDraft:boolean)=>void;planDisabled:boolean;diaryDisabled:boolean}){
  const {data}=useSocial();
  const memory=usePersonalMemory();
@@ -41,12 +41,13 @@ export function Creation({account,open,request,onClose,trigger,context,onSave,on
  useEffect(()=>{onDraftChange(hasCreationDraft(session));try{if(hasCreationDraft(session))localStorage.setItem(creationStorageKey(account),JSON.stringify(session));else localStorage.removeItem(creationStorageKey(account));setStorageError('');}catch{setStorageError('本地空间不足，暂时只能在当前页面保留草稿，请勿刷新。');}},[session,account,onDraftChange]);
  useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;};},[]);
  useEffect(()=>{if(body.current)body.current.scrollTop=0;},[manualKey,activeRow]);
- useEffect(()=>{const el=input.current;if(el){el.style.height='44px';el.style.height=Math.min(88,Math.max(44,el.scrollHeight))+'px';el.scrollTop=el.scrollHeight;}},[session.text,open]);
+ // 底部 AI 输入框固定高度，字数增多时内部滚动，不把上方表单顶高
+ useEffect(()=>{const el=input.current;if(el){el.style.height='';el.scrollTop=el.scrollHeight;}},[session.text,open]);
  // 打开新增弹窗时默认落到下方 AI 输入：同步聚焦（保留移动端唤起键盘的手势链），再补一帧覆盖对话框自身的自动聚焦
  useLayoutEffect(()=>{
   if(!open||!request){autoFocused.current=false;return;}
   if(autoFocused.current)return;
-  const focus=()=>{const el=input.current;if(!el)return;el.focus({preventScroll:true});if(body.current)body.current.scrollTop=body.current.scrollHeight;};
+  const focus=()=>{const el=input.current;if(!el)return;el.focus({preventScroll:true});if(body.current)body.current.scrollTop=0;};
   focus();
   const frame=requestAnimationFrame(()=>{focus();autoFocused.current=true;});
   return()=>cancelAnimationFrame(frame);
@@ -66,6 +67,7 @@ export function Creation({account,open,request,onClose,trigger,context,onSave,on
   patchMemory({appliedMemory:result.applied, memoryQuestions:result.questions,memoryVersion:memory.snapshot.version});
  };
  const switchKind=(kind:CreationKind)=>{
+  setError('');setMessage('');
   if(!activeRow)selectManual(kind);else patch({kind,...kind!=='plan'&&!draft?.date?{date:request?.date||planClock().date}:{}});
   if(kind!=='plan')setLastDiaryKind(kind);
  };
@@ -79,7 +81,19 @@ export function Creation({account,open,request,onClose,trigger,context,onSave,on
   parseGuard.current=true;setParsing(true);setError('');setMessage('');
   try{
    const result=await api.parseCapture(text);if(!mounted.current)return;
-   const rows=appendRecognized(session,result.drafts,text,planClock().date).map((row,index)=>({...row,appliedMemory:result.memoryMatches?.[row.draft.id]?.applied||[],memoryQuestions:result.memoryMatches?.[row.draft.id]?.questions||[],memoryCandidates:index===0?result.memoryCandidates||[]:[],memoryVersion:memory.snapshot?.version}));
+   const clock=planClock();
+   // 用途隔离：从「日程」发起只保留日程草稿；从日记栏目发起优先日记草稿（没有日记类草稿时才保留日程）。
+   const wanted=request?.kind;
+   // 日程页识别出的内容全是日记类时，直接转成日程草稿（开始时间默认当前时间），不再报错拦截。
+   const toPlan=(draft:CaptureDraft):CaptureDraft=>({...draft,kind:'plan',startDate:draft.startDate||clock.date,startTime:draft.startTime||clock.time});
+   const sourceDrafts=wanted==='plan'&&!result.drafts.length
+    ?[{id:crypto.randomUUID(),kind:'plan' as const,date:'',time:'',startDate:clock.date,startTime:clock.time,content:text,description:'',windowId:undefined,checkinEnabled:false,category:undefined,important:undefined,urgent:undefined,priority:'medium' as const,list:'',tags:[],entities:{people:[],places:[],activities:[],foods:[]},repeat:null,needsReview:false,reviewReason:'AI 未识别出结构，已按日程保留原文'}]
+    :result.drafts;
+   const drafts=wanted==='plan'?(sourceDrafts.some(draft=>draft.kind==='plan')?sourceDrafts.filter(draft=>draft.kind==='plan'):sourceDrafts.map(toPlan))
+    :wanted?sourceDrafts.filter(draft=>draft.kind!=='plan').length?sourceDrafts.filter(draft=>draft.kind!=='plan'):sourceDrafts
+    :sourceDrafts;
+   if(!drafts.length){setError('这段内容没有识别出日程，可切换用途后重试或手动填写。');return;}
+   const rows=appendRecognized(session,drafts,text,planClock().date).map((row,index)=>({...row,appliedMemory:result.memoryMatches?.[row.draft.id]?.applied||[],memoryQuestions:result.memoryMatches?.[row.draft.id]?.questions||[],memoryCandidates:index===0?result.memoryCandidates||[]:[],memoryVersion:memory.snapshot?.version}));
    setSession(old=>({...old,text:'',rows:[...old.rows,...rows]}));setActiveRow(rows[0]?.draft.id);
    setMessage(result.mode==='ai'?'已加入待创建，可继续输入，核对后一起创建。':'AI 暂不可用，原文已保留，请核对用途和日期。');
   }catch(e){if(mounted.current){const clock=planClock(),draft={...newCreationDraft(request?.kind||'facts',request?.kind==='plan'?clock.date:request?.date||clock.date,clock.time),content:text,needsReview:true,reviewReason:'AI 未能识别，请手动核对用途和日期'};setSession(old=>({...old,text,rows:[...old.rows,{draft,state:'draft',originalText:text}]}));setActiveRow(draft.id);setError(validationMessage(e,'识别失败，原文已保留'));}}
@@ -120,12 +134,12 @@ export function Creation({account,open,request,onClose,trigger,context,onSave,on
      if(e instanceof ApiError)focusIssue(e.data.issues?.[0]);break;
     }
    }
-   if(last)onCreated({...last,createdCount:saved,refreshWarning:warning||undefined});
    if(!failed){
     const remaining=pending.filter(row=>!batch.some(item=>item.rowId===row.draft.id));
+    if(last)onCreated({...last,createdCount:saved,refreshWarning:warning||undefined,hasRemaining:remaining.length>0});
     if(remaining.length){setActiveRow(remaining[0].draft.id);if(!activeRow)setMessage('已创建手动内容，剩余草稿可一起创建。');}
     else{setActiveRow(undefined);onClose();requestAnimationFrame(()=>trigger.current?.focus({preventScroll:true}));}
-   }
+   }else if(last)onCreated({...last,createdCount:saved,refreshWarning:warning||undefined,hasRemaining:true});
   }finally{guard.current=false;if(mounted.current)setSaving(false);}
  };
 
@@ -138,9 +152,9 @@ export function Creation({account,open,request,onClose,trigger,context,onSave,on
   <div className="creation-body" ref={body}>
    <div className="creation-form">
     {draft?.kind!=='plan'&&<GlassSegments label="日记类型" value={draft?.kind||'facts'} options={(['facts','learn','input','idea'] as const).map(value=>({value,label:creationLabels[value]}))} disabled={busy||parsing||!!submitted} onChange={switchKind}/>}
-    <nav className="creation-modes" aria-label="新增方式"><button type="button" disabled={busy} aria-pressed={!queueActive} onClick={()=>{setActiveRow(undefined);setError('');}}>手动填写</button><button type="button" disabled={busy||!pending.length} aria-pressed={queueActive} onClick={()=>{setActiveRow(pending[0]?.draft.id);setError('');}}>AI草稿 · {pending.length}</button><small>{session.rows.filter(row=>row.state==='error').length?`${session.rows.filter(row=>row.state==='error').length}条待重试`:queueActive?'核对后一起创建':'先填写常用信息'}</small></nav>
+    <nav className="creation-modes" aria-label="新增方式"><button type="button" disabled={busy} aria-pressed={!queueActive} onClick={()=>{setActiveRow(undefined);setError('');}}>手动填写</button><button type="button" disabled={busy||!pending.length} aria-pressed={queueActive} onClick={()=>{setActiveRow(pending[0]?.draft.id);setError('');}}>AI草稿 · {pending.length}</button><small>{session.rows.filter(row=>row.state==='error').length?`${session.rows.filter(row=>row.state==='error').length}条待重试`:queueActive?'核对后一起创建':''}</small></nav>
     {queueActive&&<GlassSelect label="核对AI草稿" value={activeRow||''} disabled={busy} onChange={id=>{setActiveRow(id);setError(session.rows.find(row=>row.draft.id===id)?.error||'');}} options={session.rows.map((row,i)=>({value:row.draft.id,label:`${i+1} · ${creationLabels[row.draft.kind]} · ${row.draft.content.slice(0,24)||'空内容'}${row.draft.tags.length?' · '+row.draft.tags.slice(0,3).map(tag=>'#'+tag).join(''):''}${row.state==='error'?' · 待重试':''}`}))}/>}
-    {!queueActive&&otherManual.length>0&&<GlassSelect label="切换手动草稿" value={manualKey} disabled={busy} onChange={key=>{setManualKey(key);setError('');}} options={[{value:manualKey,label:'当前填写'},...otherManual.map(([key,row])=>({value:key,label:`${creationLabels[row.kind]} · ${row.content.slice(0,24)||row.date}`}))]}/>}
+    {!queueActive&&otherManual.length>0&&<GlassSelect label="切换手动草稿" value={manualKey} disabled={busy} onChange={key=>{setManualKey(key);setError('');}} options={[{value:manualKey,label:'当前手动草稿'},...otherManual.map(([key,row])=>({value:key,label:`${creationLabels[row.kind]} · ${row.content.slice(0,24)||row.date}`}))]}/>}
 
     {(storageError||error)&&<p className="creation-error" role="alert">{error||storageError}</p>}
     {message&&<p className="creation-message" role="status">{message}</p>}{current?.originalText&&<details className="creation-original"><summary>识别原文</summary><p>{current.originalText}</p></details>}
@@ -163,3 +177,5 @@ export function Creation({account,open,request,onClose,trigger,context,onSave,on
   </footer>
  </GlassDialog>;
 }
+
+

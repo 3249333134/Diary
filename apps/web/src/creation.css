@@ -24,6 +24,15 @@
 .creation-form>.glass-segments button[data-selected] { color:var(--purple-ink);border-bottom-color:var(--purple);font-weight:600; }
 .creation-review { display:flex!important;align-items:center;gap:8px!important;min-height:44px;color:var(--text)!important; }
 .creation-review input { width:18px;height:18px; }
+
+/* ── 创建表单视觉层次：分组卡片化 + 提醒提示 ── */
+.creation-fields>.creation-group { border:1px solid var(--line);border-radius:14px;background:var(--surface-2,var(--surface));overflow:hidden; }
+.creation-group>summary { padding:10px 14px; }
+.creation-group[open]>summary { border-bottom:1px solid var(--line); }
+.creation-group-body { padding:14px; }
+.creation-reminder-hint,.plan-reminder-hint { display:block;margin-top:6px;padding:8px 10px;border-radius:9px;background:var(--purple-soft);color:var(--purple-ink);font-size:12px;line-height:1.5;font-variant-numeric:tabular-nums; }
+.creation-original summary { color:var(--purple-ink);font-weight:500; }
+.creation-original { border:1px dashed var(--line);border-radius:12px;padding:2px 12px; }
 .creation-error { color:var(--red);background:var(--red-soft);padding:12px;border-radius:10px;font-size:14px;line-height:1.5; }
 .creation-message { color:var(--muted);font-size:13px;line-height:1.5; }
 .creation-queue { display:flex;flex-wrap:wrap;gap:8px;margin-bottom:20px; }
@@ -40,7 +49,7 @@
 .creation-original p { white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.5; }
 .creation-ai-input { position:relative;display:flex;flex:1;align-items:flex-end;min-width:0;gap:2px;padding:4px;border:1px solid var(--line);border-radius:12px;background:var(--surface); }
 .creation-ai-input:focus-within { border-color:var(--purple); }
-.creation-ai-input textarea { flex:1;min-width:0;height:44px;min-height:44px;max-height:88px;box-sizing:border-box;resize:none;overflow-y:auto;padding:11px 8px;border:0;background:transparent;color:var(--text);font:inherit;font-size:16px;line-height:22px;outline:none; }
+.creation-ai-input textarea { flex:1;min-width:0;height:44px;min-height:44px;max-height:44px;box-sizing:border-box;resize:none;overflow-y:auto;overflow-x:hidden;padding:11px 8px;border:0;background:transparent;color:var(--text);font:inherit;font-size:16px;line-height:22px;outline:none;white-space:pre-wrap; }
 .creation-ai-input>button,.creation-ai-input .voice-controls button { display:grid;place-items:center;width:44px;min-width:44px;height:44px;min-height:44px;box-sizing:border-box;padding:0;border:0;border-radius:8px;background:var(--purple-soft);color:var(--purple-ink);cursor:pointer; }
 .creation-ai-input>button:disabled,.creation-footer button:disabled { opacity:.45;cursor:default; }
 .creation-ai-input .voice-input { position:static;flex:none; }

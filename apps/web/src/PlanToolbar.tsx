@@ -2,12 +2,12 @@ import { ChevronLeft,ChevronRight,Maximize2,Minimize2,SlidersHorizontal } from '
 import { useEffect, useRef,type ReactNode } from 'react';
 import type { PlanLayout } from './PlanNavigation';
 import type { PlanFilter } from './planFilters';
-import { calendarRange, shiftDate } from './calendarDates';
+import { calendarRange, stepAnchor } from './calendarDates';
 import { planClock } from './planFilters';
 import { WorkspaceToolbar } from './WorkspaceTools';
 import { GlassSegments } from './GlassSegments';
 
-export const PLAN_LAYOUTS = [['fortnight','两周'],['month','月'],['week','周'],['windows','窗口'],['list','列表']] as const;
+export const PLAN_LAYOUTS = [['fortnight','两周'],['month','月'],['windows','窗口'],['list','列表']] as const;
 
 export function PlanToolbar({layout,onLayout,anchor,onAnchor,filter,filterLabel,restricted,saving,onFilters,theme,onTheme,fullscreen,onToggleFullscreen,search}:{search?:ReactNode;
   layout:PlanLayout;onLayout:(view:PlanLayout)=>void;anchor:string;onAnchor:(date:string)=>void;
@@ -24,14 +24,14 @@ export function PlanToolbar({layout,onLayout,anchor,onAnchor,filter,filterLabel,
     };
     reveal();const observer=new ResizeObserver(reveal);observer.observe(nav);return()=>observer.disconnect();
   },[layout,filter]);
-  const calendar=layout==='fortnight'||layout==='week'||layout==='month';
+  const calendar=layout==='fortnight'||layout==='month';
   const range=calendarRange(anchor,calendar?layout:'fortnight');
   const sameYear=range.from.slice(0,4)===range.to.slice(0,4);
   const label=layout==='month'?anchor.slice(0,7):`${range.from} — ${sameYear?range.to.slice(5):range.to}`;
-  const step=(direction:number)=>{if(!calendar)onLayout('fortnight');if(layout==='month'){const next=new Date(anchor+'T12:00:00Z');next.setUTCDate(1);next.setUTCMonth(next.getUTCMonth()+direction);onAnchor(next.toISOString().slice(0,10));}else onAnchor(shiftDate(anchor,direction*(layout==='week'?7:14)));};
+  const step=(direction:number)=>{if(!calendar)onLayout('fortnight');onAnchor(stepAnchor(anchor,calendar?layout:'fortnight',direction));};
   return <WorkspaceToolbar className="plan-main-toolbar" label="计划工具栏">
     <div className="plan-date-tools">
-      <strong className="plan-date-range" title={label} aria-label={`${range.from} 至 ${range.to}`}>{label}</strong>
+      <strong className="plan-date-range" title={label} aria-label={`${range.from} 至 ${range.to}`}>{layout==='month'?label:<><span>{range.from}</span>{' — '}<span>{sameYear?range.to.slice(5):range.to}</span></>}</strong>
       <nav aria-label="日历日期">
         <button type="button" className="plan-step-button" title="上一期" aria-label="上一期" disabled={saving} onClick={()=>step(-1)}><ChevronLeft size={16}/></button>
         <button type="button" className="plan-today-button" title="回到今天" disabled={saving} onClick={()=>{if(!calendar)onLayout('fortnight');onAnchor(planClock().date);}}>今天</button>
@@ -45,3 +45,4 @@ export function PlanToolbar({layout,onLayout,anchor,onAnchor,filter,filterLabel,
     </div>
   </WorkspaceToolbar>;
 }
+

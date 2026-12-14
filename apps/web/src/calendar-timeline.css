@@ -26,8 +26,9 @@
 .timeline-timed-cell .calendar-chip-copy strong,.timeline-all-day .calendar-chip-copy strong { font-size:12.5px; font-weight:600; max-height:17px; }
 /* 时间轴卡片第二行已带「已超期N天/今天到期」等提醒文字，右上角悬浮徽标属于重复信息 */
 .timeline-timed-cell .calendar-state-badge,.timeline-all-day .calendar-state-badge { display:none; }
-.timeline-timed-cell .calendar-chip-check,.timeline-all-day .calendar-chip-check { padding-left:4px; }
-.timeline-timed-cell .calendar-chip-check input,.timeline-all-day .calendar-chip-check input { width:13px; height:13px; }
+/* 勾选框是手指点按的主要目标：加宽整列热区并放大方框，避免点偏误开编辑 */
+.timeline-timed-cell .calendar-chip-check,.timeline-all-day .calendar-chip-check { min-width:34px; padding:0 3px; justify-content:flex-start; }
+.timeline-timed-cell .calendar-chip-check input,.timeline-all-day .calendar-chip-check input { width:18px; height:18px; }
 .timeline-timed-cell .calendar-chip:hover,.timeline-timed-cell .calendar-chip:focus-within { z-index:5; }
 .timeline-unarranged-wrap { padding-top:24px; }
 .calendar-timeline-canvas .calendar-unarranged { position:sticky; left:0; box-sizing:border-box; max-width:100%; padding:0 4px 8px; }

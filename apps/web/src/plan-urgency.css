@@ -58,3 +58,19 @@
 .calendar-deadline-anchor{position:absolute;left:1px;width:2px;border-left:1px dotted var(--muted);pointer-events:none}
 .calendar-deadline-anchor::before{content:'';position:absolute;top:0;left:-3px;width:5px;height:5px;border-radius:50%;background:var(--muted)}
 .calendar-focused-day .calendar-chip-copy strong{white-space:normal;overflow:visible;overflow-wrap:anywhere}
+
+/* 到点提醒设置：测试通知入口 */
+.plan-notify-test{display:grid;gap:6px;margin-top:4px}
+.plan-notify-test p{margin:0;font-size:12px;color:var(--muted)}
+
+/* 创建日程：AI 识别截止时间 */
+.plan-ai-deadline{display:flex;align-items:center;gap:10px;margin-top:4px;flex-wrap:wrap}
+.plan-ai-deadline .quiet-button{min-height:34px;padding:4px 10px;font-size:12px;display:inline-flex;align-items:center;gap:4px}
+.plan-ai-deadline small{font-size:11px;color:var(--muted)}
+
+/* 到点提醒 + 提醒次数并排（原生 select 在 WebView 中更可靠） */
+.plan-reminder-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:start}
+.plan-reminder-row .plan-choice-field>span{white-space:nowrap}
+@media(max-width:360px){
+ .plan-reminder-row{grid-template-columns:1fr}
+}

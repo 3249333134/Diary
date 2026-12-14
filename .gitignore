@@ -10,6 +10,7 @@ qa/paint-videos/
 *.tsbuildinfo
 *.zip
 *.tar.gz
+*.apk
 .trae/
 test.txt
 testatt.txt

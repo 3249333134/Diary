@@ -310,6 +310,14 @@ export async function buildServer() {
     return { tags: Object.fromEntries(Object.keys(typed).map(type => [type, [...new Set([...typed[type as keyof typeof typed], ...shared])]])) };
   });
 
+  // 匿名 AI 文本解析：只做「文字 → 时间/草稿」，不读取任何用户数据（本地优先 App 未登录也可用）
+  app.post('/api/capture/parse/anon', async (request, reply) => {
+    const wait = authThrottle(request);
+    if (wait) return reply.code(429).send({ error: `尝试过于频繁，请 ${Math.ceil(wait / 60)} 分钟后再试` });
+    const input = captureRequestSchema.parse(request.body);
+    return parseCapture(input, { names: [], tags: [] });
+  });
+
   app.post('/api/capture/parse', async (request) => {
     const userId = request.userId!;
     const idx = await getIndex(userId);

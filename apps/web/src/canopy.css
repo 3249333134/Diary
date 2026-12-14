@@ -1,0 +1,98 @@
+/* Soft white glass frames the opaque record surfaces. */
+:root {
+  --bg: #f5f6f8;
+  --surface: #fff;
+  --surface-2: #f8f9fb;
+  --surface-3: #eceef2;
+  --text: #252832;
+  --muted: #616672;
+  --muted-2: #686c78;
+  --line: #dfe2e8;
+  --frost: color-mix(in srgb, var(--surface) 93%, transparent);
+  --panel-relief: inset 0 1px 0 var(--surface), 0 3px 12px -8px #22273538;
+}
+:root[data-theme="dark"] {
+  --bg: #17181d;
+  --surface: #23242b;
+  --surface-2: #292b33;
+  --surface-3: #32343f;
+  --text: #f2f2f6;
+  --muted: #c1c2cb;
+  --muted-2: #b6b8c4;
+  --line: #41444f;
+}
+.app-shell.social-app { background: var(--bg); }
+.social-app :is(.date-rail, .context-rail) { background: var(--surface-2); border-color: var(--line); }
+.social-app .context-rail section { background: var(--surface); border-color: var(--line); }
+.social-app :is(.brand, .social-heading, .workspace-toolbar) {
+  background: linear-gradient(115deg, var(--surface), var(--surface-2));
+  border-radius: 16px;
+  color: var(--text);
+  box-shadow: var(--panel-relief);
+}
+.social-app .brand { min-height: 68px; padding: 10px; gap: 8px; align-items: center; }
+.social-app .brand strong { font-size: 16px; white-space: nowrap; }
+.social-app .brand small, .social-app .social-heading small { color: var(--muted); }
+.social-app .brand > span { background: var(--purple-soft); color: var(--purple-ink); }
+.social-app .social-heading { min-height: 60px; padding: 8px 14px; }
+.social-app .workspace-toolbar { padding-inline: 8px; }
+.social-app .plan-main-toolbar .plan-view-switch { background: var(--surface-3); }
+.social-app .plan-search-inline { background: var(--surface); }
+.social-app .global-navigation {
+  background: var(--frost);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  backdrop-filter: blur(14px);
+  box-shadow: var(--panel-relief);
+}
+.glass-modal, .global-search-dialog { background-color: var(--frost); backdrop-filter: blur(18px); }
+@media (max-width: 899px) {
+  .social-app .plan-main-toolbar .plan-date-range { left: 8px; }
+  .social-app .workspace-toolbar { border-radius: 12px; }
+}
+
+/* Date navigation and view selection occupy distinct rows on narrow calendars. */
+@media (max-width: 639px) {
+  .social-app .plan-main-toolbar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "date actions" "views views";
+    gap: 2px 6px;
+    flex: none;
+    height: auto;
+    max-height: none;
+    padding: 2px 6px;
+    background: var(--surface);
+    box-shadow: none;
+  }
+  .social-app .plan-main-toolbar .plan-date-tools { grid-area: date; gap: 4px; justify-content: space-between; }
+  .social-app .plan-main-toolbar .plan-date-range { position: static; font-size: 12px; line-height: 1.3; white-space: normal; }
+  .social-app .plan-main-toolbar .plan-toolbar-actions { grid-area: actions; }
+  .social-app .plan-main-toolbar .plan-view-switch { grid-area: views; width: 100%; box-sizing: border-box; }
+  .social-app .plan-view-switch .glass-segments { width:100%; }
+  .social-app .plan-view-switch .glass-segments button { flex:1; }
+}
+.social-app .plan-search-inline { background: var(--surface-2); }
+.social-app .plan-search-actions { border-left: 0; }
+.creation-time-pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 202px), 1fr));
+  align-items: start;
+  gap: 12px;
+  padding: 14px;
+  border-radius: 14px;
+  background: var(--surface-2);
+}
+.creation-time-pair > div { min-width: 0; }
+.creation-time-pair .glass-date-trigger { width:100%; background:var(--surface); border:1px solid var(--line); }
+.creation-time-pair .plan-filter-help { display:block; margin:5px 0 0; color:var(--muted); font-size:12px; }
+.plan-edit-time-pair { display:contents; }
+.creation-dialog .creation-fields > .creation-group > summary { padding-inline:14px; }
+.creation-dialog .creation-group-body { padding-inline:14px; }
+.creation-dialog .creation-modes { gap:4px; margin-bottom:12px; border-bottom:1px solid var(--line); }
+.creation-dialog .creation-modes button { background:transparent; border-radius:0; border-bottom:2px solid transparent; }
+.creation-dialog .creation-modes button[aria-pressed=true] { border-bottom-color:var(--purple); color:var(--purple-ink); }
+.creation-dialog .creation-modes small:empty { display:none; }
+.creation-dialog .creation-ai-input:focus-within { outline:2px solid var(--purple); outline-offset:1px; }
+.creation-dialog .creation-ai-input textarea:focus-visible { outline:none; }
+.plan-date-range span { display:inline-block; white-space:nowrap; }

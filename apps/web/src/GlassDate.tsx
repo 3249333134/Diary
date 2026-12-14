@@ -77,11 +77,17 @@ function Wheel({ label, items, value, onChange }: {
 
 const pad = (value: number) => String(value).padStart(2, '0');
 const daysInMonth = (year: number, month: number) => new Date(year, month, 0).getDate();
+const WEEKDAYS = ['周日','周一','周二','周三','周四','周五','周六'];
+/** UTC 只用于把 YYYY-MM-DD 换算成星期，避免本地时区把日期推前一天 */
+const weekdayOf = (date: string) => {
+  const day = new Date(`${date}T00:00:00Z`).getUTCDay();
+  return { label: WEEKDAYS[day], weekend: day === 0 || day === 6 };
+};
 
 export function GlassDate({label,date,time='',onChange,dateOnly=false,timeOnly=false,required=false}:{label:string;date:string;time?:string;onChange:(date:string,time:string)=>void;dateOnly?:boolean;timeOnly?:boolean;required?:boolean}){
  const overlay=useOverlayControl();
- const [draftDate,setDate]=useState(date),[draftTime,setTime]=useState(time),[mode,setMode]=useState<'date'|'time'>('date');
- const open=()=>{setDate(date||planClock().date);setTime(dateOnly?'':time);setMode(timeOnly?'time':'date');overlay.setOpen(true);};
+ const [draftDate,setDate]=useState(date),[draftTime,setTime]=useState(time);
+ const open=()=>{setDate(date||planClock().date);setTime(dateOnly?'':time);overlay.setOpen(true);};
  const close=()=>{overlay.setOpen(false);requestAnimationFrame(()=>{const focused=document.activeElement;if(focused===document.body||focused?.getAttribute('role')==='dialog'||focused===overlay.trigger.current)overlay.trigger.current?.focus({preventScroll:true});});};
  const commit=(value:string,at:string)=>{onChange(value,at);close();};
  const display=timeOnly?time:date?date.replaceAll('-','/')+(time&&!dateOnly?' '+time:''):'';
@@ -92,34 +98,33 @@ export function GlassDate({label,date,time='',onChange,dateOnly=false,timeOnly=f
  const hour=Number((draftTime||planClock().time).slice(0,2))||0;
  const minute=Number((draftTime||planClock().time).slice(3,5))||0;
  const dateLabel=draftDate?`${year}年${month}月${day}日`:'选择日期';
+ const weekday=weekdayOf(draftDate||planClock().date);
 
  const pickDate=(nextYear:number,nextMonth:number,nextDay:number)=>{
    const last=daysInMonth(nextYear,nextMonth);
    setDate(`${nextYear}-${pad(nextMonth)}-${pad(Math.min(nextDay,last))}`);
  };
  const pickTime=(nextHour:number,nextMinute:number)=>setTime(`${pad(nextHour)}:${pad(nextMinute)}`);
- const switchMode=(next:'date'|'time')=>{
-   if(next==='time'&&!draftTime)setTime(planClock().time);
-   setMode(next);
- };
 
  return <><Button ref={overlay.trigger} className="glass-date-trigger" aria-label={label} aria-haspopup="dialog" aria-expanded={overlay.open} onPress={open}><span>{display||'未设置'}</span><CalendarDays size={16}/></Button>
  {overlay.open&&<div className="ios-picker-overlay" onPointerDown={event=>{if(event.target===event.currentTarget)close();}}>
   <div className="ios-picker-sheet glass-popup" role="dialog" aria-modal="true" aria-label={'选择'+label} onKeyDown={event=>{if(event.key==='Escape')close();}}>
    <header className="ios-picker-header">
-    {!timeOnly&&<button type="button" className="ios-picker-mode" data-active={mode==='date'} onClick={()=>switchMode('date')}>{dateLabel}</button>}
-    {!dateOnly&&<button type="button" className="ios-picker-mode" data-active={mode==='time'} onClick={()=>switchMode('time')}>{draftTime||'选择时间'}</button>}
+    {!timeOnly&&<span className="ios-picker-summary">{dateLabel}</span>}
+    <span className="ios-picker-summary ios-picker-summary-time"><small className="ios-picker-weekday" data-weekend={weekday.weekend||undefined}>{weekday.label}</small>{!dateOnly&&<span className="ios-picker-time-text" data-empty={!draftTime||undefined}>{draftTime||'时间未设置'}</span>}</span>
    </header>
-   <div className="ios-picker-wheels">
+   {/* 日期与时间同屏平铺：一组日期滚轮 + 一组时间滚轮，不再切换页签 */}
+   <div className="ios-picker-wheels" data-datetime={(!dateOnly&&!timeOnly)||undefined}>
     <div className="ios-picker-band" aria-hidden="true" />
-    {mode==='date'?<>
+    {!timeOnly&&<div className="ios-wheel-group" data-kind="date" role="group" aria-label="日期">
       <Wheel label="年" value={String(year)} items={Array.from({length:201},(_,i)=>({value:String(1900+i),label:`${1900+i}年`}))} onChange={next=>pickDate(Number(next),month,day)}/>
       <Wheel label="月" value={String(month)} items={Array.from({length:12},(_,i)=>({value:String(i+1),label:`${i+1}月`}))} onChange={next=>pickDate(year,Number(next),day)}/>
       <Wheel label="日" value={String(day)} items={Array.from({length:daysInMonth(year,month)},(_,i)=>({value:String(i+1),label:`${i+1}日`}))} onChange={next=>pickDate(year,month,Number(next))}/>
-    </>:<>
+    </div>}
+    {!dateOnly&&<div className="ios-wheel-group" data-kind="time" role="group" aria-label="时间">
       <Wheel label="小时" value={String(hour)} items={Array.from({length:24},(_,i)=>({value:String(i),label:pad(i)}))} onChange={next=>pickTime(Number(next),minute)}/>
       <Wheel label="分钟" value={String(minute)} items={Array.from({length:60},(_,i)=>({value:String(i),label:pad(i)}))} onChange={next=>pickTime(hour,Number(next))}/>
-    </>}
+    </div>}
    </div>
    <footer className="ios-picker-footer">
     {!required&&<button type="button" className="ios-picker-clear" onClick={()=>commit('','')}>清空</button>}

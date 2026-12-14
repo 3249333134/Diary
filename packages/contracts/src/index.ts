@@ -71,6 +71,10 @@ const baseTodoSchema = z.object({
   list: z.string().max(80).default(''), // 清单 ID
   tags: z.array(z.string().trim().min(1).max(40)).max(50).default([]),
   status: z.enum(['todo', 'doing', 'done', 'cancelled']).default('todo'),
+  // 任务级到点提醒：-1 不提醒，0 到点时，>0 提前分钟；null/未设置=跟随全局默认
+  reminderLead: z.number().int().min(-1).max(1440).nullable().optional(),
+  // 到点后重复提醒次数（含第一次），每次间隔 5 分钟；未设置=1 次
+  reminderCount: z.number().int().min(1).max(10).optional(),
   repeat: todoRepeatSchema.default(null),
   checkinEnabled: z.boolean().optional(),
   // 重复系列打卡计数：由服务端按已完成期次自动维护，客户端只读

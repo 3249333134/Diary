@@ -69,8 +69,6 @@ input, textarea, [contenteditable="true"] { caret-color: var(--purple-strong); }
 .calendar-chip-meta small,
 .receipt-month-legend,
 .todo-title + small,
-.week-strip-day strong,
-.week-strip-day small,
 .account-hero-copy small { font-variant-numeric: tabular-nums; }
 
 /* ③ 字体层级：页面标题 / 区块标题 / 正文 / 元信息四档，字重与间距一起承担层级 */
@@ -104,7 +102,7 @@ input, textarea, [contenteditable="true"] { caret-color: var(--purple-strong); }
 
 /* ⑤ 动效：只在有意义的微交互上出现，统一指数缓出，尊重减少动效偏好 */
 @media (prefers-reduced-motion: no-preference) {
-  button, .account-row, .plan-card, .calendar-chip, .receipt-day-cell, .week-strip-day {
+  button, .account-row, .plan-card, .calendar-chip, .receipt-day-cell {
     transition: background-color var(--dur-1) var(--ease-out),
                 border-color var(--dur-1) var(--ease-out),
                 box-shadow var(--dur-2) var(--ease-out),

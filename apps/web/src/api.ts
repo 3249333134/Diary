@@ -10,7 +10,7 @@ export class ApiError extends Error {
 }
 export type ActionRow = { span?:ScheduleSpan; windowId?:string;windowName?:string;readOnly?:boolean;role?:'owner'|'viewer'|'editor';seriesVersion?:string; restorePending?: boolean; completionPending?: boolean; pendingRecord?: CaptureDraft; date: string; version: string; task: Todo; sourceExists: boolean; completionExists: boolean; pendingFact?: { date: string; id: string; time: string; note: string; remark: string } };
 export type ActionInput = { windowId?:string;automaticRecord?: boolean; completionRecord?: CompletionRecord; mode: 'create' | 'update' | 'delete' | 'complete' | 'restore' | 'purge' | 'status'; date: string; version: string; task: Todo; operationId: string; sourceVersion?: string; fact?: { date: string; version: string; time: string; note: string; remark: string }; nextStatus?: 'todo' | 'doing' | 'done' | 'cancelled' };
-export type ParsedTodo = Pick<Todo, 'entities' | 'category' | 'important' | 'urgent' | 'startDate' | 'startTime' | 'checkinEnabled'> & { windowId?:string;repeat?: Todo['repeat']; description?: string; title: string; dueDate: string; dueTime: string; priority: string; list: string; tags: string[] };
+export type ParsedTodo = Pick<Todo, 'entities' | 'category' | 'important' | 'urgent' | 'startDate' | 'startTime' | 'checkinEnabled' | 'reminderLead' | 'reminderCount'> & { windowId?:string;repeat?: Todo['repeat']; description?: string; title: string; dueDate: string; dueTime: string; priority: string; list: string; tags: string[] };
 export type PlanView = { id: string; name: string; color: string; tags: string[] };
 
 let planEpoch=0;
@@ -39,9 +39,31 @@ function isCloudOnlyPath(path: string, init?: RequestInit): boolean {
   return false;
 }
 
+/** 本地优先 App 的 AI 解析：登录态走完整云端解析（带个人记忆/实体上下文），否则走匿名解析；都不可用才回退本地规则。 */
+async function cloudCaptureParse(init?: RequestInit): Promise<unknown | null> {
+  const paths = syncUser() ? ['/api/capture/parse', '/api/capture/parse/anon'] : ['/api/capture/parse/anon'];
+  for (const path of paths) {
+    try {
+      const response = await fetch(resolveApiUrl(path), {
+        method: 'POST', credentials: 'include', headers: { 'content-type': 'application/json' },
+        body: init?.body, signal: AbortSignal.timeout(20_000),
+      });
+      if (!response.ok) continue;
+      const data = await response.json() as { mode?: string; drafts?: unknown[] };
+      if (data?.mode === 'ai' && Array.isArray(data.drafts) && data.drafts.length) return data;
+    } catch { /* 换下一个通道 */ }
+  }
+  return null;
+}
+
 async function requestRaw<T>(path: string, init?: RequestInit): Promise<T> {
   // 单机模式：请求不出设备，直接打到 WebView 内的本地实现。
   if (localModeEnabled()) {
+    // AI 文本解析例外：优先请求云端大模型，离线或 AI 不可用才用本地规则兜底
+    if (path === '/api/capture/parse') {
+      const cloud = await cloudCaptureParse(init);
+      if (cloud) return cloud as T;
+    }
     // 登录/注册/退出必须打到真实服务器；已登录云端且在线时好友/组织/共同窗口等也直连云端（离线时 GET 回退本地空快照）
     const authOperation = /^\/api\/auth\/(login|register|logout)$/.test(path);
     // 本地优先模式下 auth/me 优先返回云端登录身份（「我的」页顶部展示登录账号，而非「本地」占位）
@@ -81,7 +103,9 @@ async function remoteRequest<T>(path: string, init?: RequestInit): Promise<T> {
     const data = await response.json().catch(() => ({}));
     if (!response.ok) {
       if(response.status===401&&!path.startsWith('/api/auth/')) window.dispatchEvent(new Event('diary-auth-required'));
-      throw new ApiError(response.status===401?'登录已失效，重新登录后可继续保存':data.error||`请求失败（${response.status}）`,response.status,data);
+      // 登录/注册的 401 是凭据错误，直接显示服务器原因；其余 401 才是会话过期
+      const expired = response.status===401&&!/^\/api\/auth\/(login|register)$/.test(path);
+      throw new ApiError(expired?'登录已失效，重新登录后可继续保存':data.error||`请求失败（${response.status}）`,response.status,data);
     }
     return data as T;
   } catch(error) {

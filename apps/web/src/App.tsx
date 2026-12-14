@@ -20,8 +20,10 @@ import { DiaryToolbar, type SaveStatus } from './WorkspaceTools';
 import {Creation,type CreationRequest,type CreationResult} from './Creation';
 import {appendCreation,creationIssues,creationTask,type CreationDraft,type CreationKind} from './creationDraft';
 import { planClock } from './planFilters';
-import { initMobileBridge } from './mobileBridge';
+import { initMobileBridge, initWebReminders } from './mobileBridge';
+import { ReminderPopup } from './ReminderPopup';
 import { initSync, syncUser } from './local';
+import { initBackButton, setAppBackHandler, useBackLayer } from './backStack';
 import { SharedTagInput } from './PlanFields';
 import { useCompactBrowse } from './useCompactBrowse';
 import { todoSchema } from '@diary/contracts';
@@ -668,7 +670,7 @@ function ConflictBanner({ conflict, onRemote, onLocal }: { conflict: Conflict; o
 }
 
 export function App() {
-  useEffect(()=>{initMobileBridge();initSync();},[]);
+  useEffect(()=>{initMobileBridge();initWebReminders();initSync();initBackButton();},[]);
   const [authState, setAuthState] = useState<{ checking: boolean; user: { id: number; username: string } | null }>({ checking: true, user: null });
   const account=String(authState.user?.id||'guest');
   const activeAccount=useRef(account);activeAccount.current=account;
@@ -788,6 +790,35 @@ export function App() {
   const pending = useRef(false);
   const trackRef = useRef<HTMLDivElement>(null);
   useEffect(()=>{if(showTodos||socialPage||showReceipts)return;const frame=requestAnimationFrame(()=>{const track=trackRef.current;if(track&&mobileLayout)track.scrollTo({left:activeTab===4?0:activeTab*track.clientWidth,behavior:'auto'});});return()=>cancelAnimationFrame(frame);},[account,activeTab,showTodos,socialPage,showReceipts,mobileLayout]);
+
+  // ── 逐层返回：记录页面快照历史，返回键先关浮层，再逐页回退 ──
+  type PageSnapshot = { socialPage:'communications'|'mine'|undefined; showTodos:boolean; showReceipts:boolean; activeTab:number; date:string };
+  const pageKey = socialPage || (showTodos ? 'plan' : showReceipts ? 'receipts' : tabs[activeTab].id);
+  const livePage = useRef<PageSnapshot>({socialPage,showTodos,showReceipts,activeTab,date});
+  livePage.current = {socialPage,showTodos,showReceipts,activeTab,date};
+  const previousPage = useRef<PageSnapshot>({...livePage.current});
+  const lastPageKey = useRef(pageKey);
+  const pageHistory = useRef<PageSnapshot[]>([]);
+  useEffect(()=>{
+    if(lastPageKey.current!==pageKey){pageHistory.current.push({...previousPage.current});if(pageHistory.current.length>50)pageHistory.current.shift();}
+    lastPageKey.current=pageKey;
+    previousPage.current={...livePage.current};
+  },[pageKey,activeTab,date,showReceipts,showTodos,socialPage]);
+  const appBack=()=>{
+    const prev=pageHistory.current.pop();
+    if(!prev)return false;
+    // 先同步基线，避免恢复动作被记成一次新的导航
+    lastPageKey.current=prev.socialPage||(prev.showTodos?'plan':prev.showReceipts?'receipts':tabs[prev.activeTab].id);
+    previousPage.current={...prev};
+    setSocialPage(prev.socialPage);setShowTodos(prev.showTodos);setShowReceipts(prev.showReceipts);setActiveTab(prev.activeTab);setDate(prev.date);
+    return true;
+  };
+  const appBackRef=useRef(appBack);appBackRef.current=appBack;
+  useEffect(()=>{setAppBackHandler(()=>appBackRef.current());return()=>setAppBackHandler(undefined);},[]);
+  useBackLayer(vault.open,()=>setVault({open:false,loading:false,receipts:[]}),true,10);
+  useBackLayer(showReceipts,()=>setShowReceipts(false),true,10);
+  useBackLayer(diaryTools,()=>setDiaryTools(false),true,10);
+  useBackLayer(fullscreen,()=>setFullscreen(false),true,10);
 
   diaryRef.current = diary;
   versionRef.current = version;
@@ -1057,7 +1088,8 @@ export function App() {
       {!showTodos&&refreshWarning&&<div className="refresh-warning" role="status">{refreshWarning}<button className="quiet-button" onClick={()=>void refreshContext(date).then(()=>setRefreshWarning('')).catch(()=>{})}>重试刷新</button></div>}
       {reauth&&<GlassDialog label="重新登录" onClose={()=>setReauth(false)}><p className="reauth-note">登录已失效，编辑内容已保留。请使用原账号重新登录。</p><Login onAuth={async()=>{const me=await api.auth.me();if(me.id!==authState.user?.id){await api.auth.logout();setSaveError('请登录原账号后继续保存');return;}setReauth(false);await saveNow();}}/></GlassDialog>}
       {actionError && <p role="alert">{actionError}</p>}
-      <Creation key={authState.user.id} account={authState.user.id} open={creationOpen} request={creationRequest} onClose={()=>setCreationOpen(false)} trigger={globalCreate} context={common} onSave={saveCreation} onCreated={setCreationNotice} onDraftChange={setHasCaptureDraft} planDisabled={!!planNavigation?.createDisabled} diaryDisabled={status==='loading'||status==='saving'||diary.date!==date}/>
+      <Creation key={authState.user.id} account={authState.user.id} open={creationOpen} request={creationRequest} onClose={()=>setCreationOpen(false)} trigger={globalCreate} context={common} onSave={saveCreation} onCreated={result=>{setCreationNotice(result);if(result.ref.kind==='todo'&&!result.hasRemaining)navigate('plan');}} onDraftChange={setHasCaptureDraft} planDisabled={!!planNavigation?.createDisabled} diaryDisabled={status==='loading'||status==='saving'||diary.date!==date}/>
+      <ReminderPopup onOpen={reminder=>{setSocialPage(undefined);setShowTodos(true);setShowReceipts(false);setFocusRecord({date:reminder.date,kind:'todo',id:reminder.taskId,summary:reminder.title});}}/>
       {creationNotice&&!creationOpen&&<div className="creation-toast" role="status"><span>{creationNotice.refreshWarning||(creationNotice.createdCount&&creationNotice.createdCount>1?`已创建 ${creationNotice.createdCount} 项`:'已创建')}</span><button type="button" onClick={()=>{const ref=creationNotice.ref;setCreationNotice(undefined);void openRecord(ref);}}>查看</button>{creationNotice.refreshWarning&&<button type="button" onClick={()=>void reloadAfterAction().then(()=>setCreationNotice(old=>old?{...old,refreshWarning:undefined}:old)).catch(()=>{})}>重试刷新</button>}<button type="button" aria-label="关闭创建提示" onClick={()=>setCreationNotice(undefined)}><X size={16}/></button></div>}
       <div className="workspace-footer"><MainNavigation page={socialPage||(showTodos?'plan':'diary')} onPage={navigate} onCreate={()=>beginCreation()} trigger={globalCreate} hasDraft={hasCaptureDraft}/></div>
       <div className="workspace-root plan-workspace" hidden={!showTodos||!!socialPage}><TodoPanel account={account} searchTask={searchTask} onCreateRequest={preset=>beginCreation('plan',preset)} theme={theme==='dark'?'dark':'light'} onTheme={toggleTheme} active={showTodos&&!socialPage} onNavigationChange={setPlanNavigation} entityContext={common} toolbarAction={planToolbarAction} fullscreen={fullscreen} onToggleFullscreen={() => setFullscreen(f => !f)} date={planClock().date} source={actionSource} revision={actionsRevision} focusId={focusRecord?.kind === 'todo' ? focusRecord.id : undefined} prepare={prepareAction} changed={reloadAfterAction} onOpen={ref => void openRecord(ref)} onClose={() => setShowTodos(false)} onPrints={setPrintedReceipts} /></div>

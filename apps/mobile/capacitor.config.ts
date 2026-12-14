@@ -1,15 +1,16 @@
 import type { CapacitorConfig } from '@capacitor/cli';
 
 /**
- * 移动端默认以「在线模式」运行：WebView 直接加载本机服务上的同一套前端。
- * 这样 App 与网页共用同一份代码、同一套接口与登录态，UI/交互完全一致。
+ * 移动端默认「内置离线包」运行：WebView 直接加载打进 APK 的 apps/web/dist。
+ * App 内数据走本地优先（IndexedDB），登录后可同步到云端接口
+ * （默认 https://47.115.220.98:3399，可在 localStorage 的 diary.server.base 覆盖）。
  *
- * CAP_SERVER_URL 用法：
- *   未设置            → http://10.0.2.2:4320（Android 模拟器访问宿主机 127.0.0.1）
- *   http://<局域网IP>:4320 → 真机调试（演示服务需带 --lan 启动）
- *   bundled           → 把 apps/web/dist 打进 APK 离线运行（此时接口需另外可达）
+ * 只有需要真机/模拟器联调开发服务器时，才显式设置 CAP_SERVER_URL：
+ *   CAP_SERVER_URL=http://10.0.2.2:4320   → 模拟器加载宿主机演示服务
+ *   CAP_SERVER_URL=http://<局域网IP>:4320 → 真机加载局域网演示服务
+ *   未设置                                 → 使用包内前端（正式安装包的形态）
  */
-const serverUrl = process.env.CAP_SERVER_URL || 'http://10.0.2.2:4320';
+const serverUrl = process.env.CAP_SERVER_URL || '';
 
 const config: CapacitorConfig = {
   appId: 'com.diary.app',
@@ -20,7 +21,7 @@ const config: CapacitorConfig = {
     backgroundColor: '#f5f5f9',
     adjustMarginsForEdgeToEdge: 'auto',
   },
-  ...(serverUrl === 'bundled' ? {} : { server: { url: serverUrl, cleartext: true } }),
+  ...(serverUrl ? { server: { url: serverUrl, cleartext: true } } : {}),
 };
 
 export default config;

@@ -125,6 +125,8 @@ export function registerAuth(server: FastifyInstance) {
   server.addHook("preHandler", async (request, reply) => {
     const url = request.url;
     if (url.startsWith("/api/auth/") || url === "/api/health") return;
+    // 匿名 AI 文本解析：不读取任何用户数据，供本地优先的 App 在未登录时调用
+    if (url.startsWith("/api/capture/parse/anon")) return;
     if (!url.startsWith("/api/")) return;
     if(config.demoDatabase && config.host==='127.0.0.1'&&!getSessionToken(request)){request.userId=1;return;}
 

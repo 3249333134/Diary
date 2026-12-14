@@ -194,7 +194,16 @@ export async function parseCapture(input: z.infer<typeof captureRequestSchema>, 
           if (!draft.tags.length) draft.tags = [draft.list || (draft.category ? categories.find(c=>c.id===draft.category)?.name || '' : '') || KIND_LABEL[draft.kind]];
           return draft;
         });
-        return decorateMemories({ today, timezone: config.timezone, mode: 'ai' as const, drafts },input.text,known.memories||[],raw.memories,known.ignored);
+        // 同一段话被同时识别成「日程+日记」时只保留一条：有日期的日程优先，避免一次创建生成两条重复记录。
+        const deduped: typeof drafts = [];
+        const contentIndex = new Map<string, number>();
+        for (const draft of drafts) {
+          const key = draft.content.replace(/[\s\p{P}]+/gu, '');
+          const prior = contentIndex.get(key);
+          if (prior === undefined) { contentIndex.set(key, deduped.length); deduped.push(draft); continue; }
+          if (deduped[prior].kind !== 'plan' && draft.kind === 'plan' && draft.date) deduped[prior] = draft;
+        }
+        return decorateMemories({ today, timezone: config.timezone, mode: 'ai' as const, drafts: deduped },input.text,known.memories||[],raw.memories,known.ignored);
       } catch (error) {
         if (lastRaw) repair = lastRaw;
         console.error(`[capture] AI 解析第 ${attempt} 次失败(耗时 ${Date.now() - attemptStart}ms):`, error instanceof Error ? error.message : error);
